@@ -153,7 +153,8 @@ function fixture(G, o, cx, cz, y0, t, horiz, lo) {
       const zA = Math.min(zi, zf), zB = Math.max(zi, zf);
       f.add(block(-w / 2 - s0, w / 2 + s0, sill - 0.1, sill, zA, zB, M.wall), block(-w / 2 - s0, w / 2 + s0, sill + h, sill + h + 0.12, zA, zB, M.wall));
       f.add(block(-w / 2 - s0, -w / 2, sill, sill + h, zA, zB, M.wall), block(w / 2, w / 2 + s0, sill, sill + h, zA, zB, M.wall));
-      f.add(block(-w / 2, w / 2, sill, sill + 0.02, zA, zB, M.wood), block(-w / 2, -w / 2 + 0.02, sill, sill + h, zA, zB, M.wood), block(w / 2 - 0.02, w / 2, sill, sill + h, zA, zB, M.wood));
+      const BL = p < 0.2 ? M.wall : M.wood;   // shallow surround: white lining (새 영상 2:36)
+      f.add(block(-w / 2, w / 2, sill, sill + 0.02, zA, zB, BL), block(-w / 2, -w / 2 + 0.02, sill, sill + h, zA, zB, BL), block(w / 2 - 0.02, w / 2, sill, sill + h, zA, zB, BL));
       const zg = zf - lo * 0.04;
       fb(-w / 2, w / 2, sill, sill + 0.04, M.frame, zg - 0.03, zg + 0.03); fb(-w / 2, w / 2, sill + h - 0.04, sill + h, M.frame, zg - 0.03, zg + 0.03);
       fb(-0.02, 0.02, sill, sill + h, M.frame, zg - 0.03, zg + 0.03);
@@ -182,71 +183,97 @@ function fixture(G, o, cx, cz, y0, t, horiz, lo) {
     const xL = -w / 2, xR = w / 2, xm = xL + fw + dw;
     fb(xL, xR, top - fw, top); fb(xL, xL + fw, sill, top); fb(xR - fw, xR, sill, top);
     fb(xL, xR, dTop - fw, dTop); fb(xm, xm + fw, sill, dTop - fw);
-    const zc = lo ? lo * (t / 2 - 0.05) : 0, zo = zc + (lo || 1) * 0.027;
-    f.add(block(xL + fw, xm, sill, dTop - fw, zc - 0.025, zc + 0.025, M.door));
-    f.add(block(xL + 0.17, xm - 0.12, sill + 0.25, sill + 0.95, zo - 0.008, zo + 0.008, M.doorPanel));
-    f.add(block(xL + 0.17, xm - 0.12, sill + 1.1, dTop - 0.25, zo - 0.008, zo + 0.008, M.doorPanel));
-    const k = mesh(new THREE.SphereGeometry(0.038, 12, 8), M.steel);
-    k.position.set(xm - 0.1, sill + 1.0, zc + (lo || 1) * 0.055); f.add(k);
+    // door leaf on a pivot: hinge on the sidelight side, handle on the far (left-from-outside) edge,
+    // opens OUTWARD (pull from outside). main.js toggles it (E key / click) via userData.openAngle.
+    const zc = lo ? lo * (t / 2 - 0.05) : 0, so = lo || 1, L = xm - (xL + fw);
+    const pv = new THREE.Group(); pv.name = 'Door'; pv.position.set(xm, 0, zc); pv.userData.door = { kind: 'rot', isOpen: false, closed: 0, opened: so * 1.45, front: true };
+    const leaf = [block(-L, 0, sill, dTop - fw, -0.025, 0.025, M.door),
+      block(-L + 0.12, -0.17, sill + 0.25, sill + 0.95, 0.025 * so - 0.008, 0.025 * so + 0.008, M.doorPanel),
+      block(-L + 0.12, -0.17, sill + 1.1, dTop - 0.25, 0.025 * so - 0.008, 0.025 * so + 0.008, M.doorPanel)];
+    for (const sd of [-1, 1]) {                                          // round knobs on both faces, near the free edge (새 영상 0:36)
+      const rose = cyl(-L + 0.1, sill + 0.99, sd * 0.03, 0.035, 0.012, M.steel, 16); rose.rotation.x = Math.PI / 2; rose.position.set(-L + 0.1, sill + 1.0, sd * 0.031); leaf.push(rose);
+      const neck = cyl(-L + 0.1, 0, 0, 0.012, 0.03, M.steel, 10); neck.rotation.x = Math.PI / 2; neck.position.set(-L + 0.1, sill + 1.0, sd * 0.05); leaf.push(neck);
+      const kn = mesh(new THREE.SphereGeometry(0.03, 14, 10), M.white); kn.position.set(-L + 0.1, sill + 1.0, sd * 0.075); leaf.push(kn);
+    }
+    for (const m of leaf) pv.add(m);
+    f.add(pv);
     pane(xm + fw, xR - fw, sill + fw, dTop - fw);
     grid(xm + fw, xR - fw, sill, dTop - fw, 2, o.sideRows ?? 8, FM, -0.03, 0.03, 0.018);
     pane(xL + fw, xR - fw, dTop, top - fw);
     fb(xm, xm + fw, dTop, top - fw, FM, -0.03, 0.03);
   } else if (o.kind === 'shoji') {
-    // two sliding wooden doors with teal glass, one slid over the other
+    // two sliding dark-wood grid glass doors, one slid over the other (video: 안방 | 부엌)
     const pw = w / 2 + 0.03, a0 = sill, a1 = sill + h, fr = 0.05;
-    const panel = (x0, z) => {
-      const x1 = x0 + pw;
-      f.add(block(x0, x0 + fr, a0, a1, z - 0.02, z + 0.02, M.doorIn), block(x1 - fr, x1, a0, a1, z - 0.02, z + 0.02, M.doorIn));
-      f.add(block(x0, x1, a1 - fr, a1, z - 0.02, z + 0.02, M.doorIn), block(x0, x1, a0, a0 + 0.1, z - 0.02, z + 0.02, M.doorIn));
-      grid(x0 + fr, x1 - fr, a0 + 0.1, a1 - fr, 2, 4, M.doorIn, z - 0.016, z + 0.016, 0.016);
-      pane(x0 + fr, x1 - fr, a0 + 0.1, a1 - fr, M.glassTeal, z);
+    const panel = (x0, z, T) => {
+      const x1 = x0 + pw, add = (m) => T.add(m);
+      add(block(x0, x0 + fr, a0, a1, z - 0.02, z + 0.02, M.doorIn)); add(block(x1 - fr, x1, a0, a1, z - 0.02, z + 0.02, M.doorIn));
+      add(block(x0, x1, a1 - fr, a1, z - 0.02, z + 0.02, M.doorIn)); add(block(x0, x1, a0, a0 + 0.1, z - 0.02, z + 0.02, M.doorIn));
+      for (let i = 1; i < 3; i++) { const x = x0 + fr + (i * (pw - 2 * fr)) / 3; add(block(x - 0.02, x + 0.02, a0 + 0.1, a1 - fr, z - 0.016, z + 0.016, M.doorIn)); }
+      for (let j = 1; j < 6; j++) { const y = a0 + 0.1 + (j * (a1 - fr - a0 - 0.1)) / 6; add(block(x0 + fr, x1 - fr, y - 0.02, y + 0.02, z - 0.016, z + 0.016, M.doorIn)); }
+      add(block(x0 + fr, x1 - fr, a0 + 0.1, a1 - fr, z - 0.006, z + 0.006, o.frosted ? M.glassFrosted : M.glass, { cast: false }));
     };
-    panel(-w / 2, -0.025); panel(-w / 2 + 0.3, 0.025);
+    panel(-w / 2, -0.025, f);
+    const mv = new THREE.Group(); mv.name = 'Door'; panel(w / 2 - pw, 0.025, mv);          // click: slides over the other panel
+    const off = (-w / 2 + 0.3) - (w / 2 - pw); mv.userData.door = { kind: 'move', isOpen: true, closed: 0, opened: off }; mv.position.x = off; f.add(mv);
   } else if (o.kind === 'accordion') {
     // pink folding (accordion) door, closed — blueprint zigzag between 거실 and 부엌 (video 08)
-    const n = Math.max(6, Math.round(w / 0.16)), pw = w / n;
+    const n = Math.max(6, Math.round(w / 0.16)), pw = w / n, sw = 0.32 / n;
+    const acc = new THREE.Group(); acc.name = 'Door'; const parts = [];
     for (let i = 0; i < n; i++) {
       const pnl = block(-pw / 2 - 0.01, pw / 2 + 0.01, sill, sill + h, -0.012, 0.012, o.mat || M.chairRed);
-      pnl.position.set(-w / 2 + (i + 0.5) * pw, sill + h / 2, 0);
-      pnl.rotation.y = (i % 2 ? 1 : -1) * 0.32;
-      f.add(pnl);
+      const sg = i % 2 ? 1 : -1, C = { x: -w / 2 + (i + 0.5) * pw, r: sg * 0.32 }, O = { x: w / 2 - 0.34 + (i + 0.5) * sw, r: sg * 1.25 };   // open: folded at the +x end
+      const st = o.open ? O : C; pnl.position.set(st.x, sill + h / 2, 0); pnl.rotation.y = st.r;
+      parts.push({ m: pnl, C, O }); acc.add(pnl);
     }
+    acc.userData.door = { kind: 'acc', isOpen: !!o.open, parts }; f.add(acc);
     fb(-w / 2, w / 2, sill + h, sill + h + 0.05, M.trim, -0.03, 0.03);
   } else if (o.kind === 'sliding') {
     const cw = 0.045, cd = t + 0.03;
-    fb(-w / 2 - cw, w / 2 + cw, sill + h, sill + h + cw, M.trim, -cd / 2, cd / 2);
-    fb(-w / 2 - cw, -w / 2, sill, sill + h, M.trim, -cd / 2, cd / 2); fb(w / 2, w / 2 + cw, sill, sill + h, M.trim, -cd / 2, cd / 2);
-    const zp = (o.face ?? 1) * (t / 2 + 0.025), x0 = -w / 2 - w + 0.12;   // panel parked beside the opening
-    f.add(block(x0, x0 + w, sill, sill + h, zp - 0.018, zp + 0.018, M.woodLight));
-    f.add(block(x0 + w - 0.05, x0 + w, sill, sill + h, zp - 0.02, zp + 0.02, M.knobGreen));   // dark-green edge
-    f.add(block(x0 + w - 0.14, x0 + w - 0.11, sill + 0.85, sill + 1.1, zp - 0.022, zp + 0.022, M.woodDark));
+    fb(-w / 2 - cw, w / 2 + cw, sill + h - 0.006, sill + h + cw, M.trim, -cd / 2, cd / 2);
+    fb(-w / 2 - cw, -w / 2 + 0.006, sill, sill + h, M.trim, -cd / 2, cd / 2); fb(w / 2 - 0.006, w / 2 + cw, sill, sill + h, M.trim, -cd / 2, cd / 2);
+    const zp = (o.face ?? 1) * (t / 2 + 0.025), x0 = -w / 2 - w + 0.12;   // fusuma panel parked beside the opening (video: 거실 | 복도)
+    f.add(block(x0, x0 + w, sill, sill + h, zp - 0.018, zp + 0.018, M.fusumaPaper));
     f.add(block(x0, x0 + w, sill + h, sill + h + 0.04, zp - 0.025, zp + 0.025, M.trim));     // track
+  } else if (o.kind === 'fusuma') {
+    // two closed fusuma panels in a wood frame (walk-through)
+    const cw = 0.045, cd = t + 0.03, pw = w / 2 + 0.02;
+    fb(-w / 2 - cw, w / 2 + cw, sill + h - 0.006, sill + h + cw, M.trim, -cd / 2, cd / 2);
+    fb(-w / 2 - cw, -w / 2 + 0.006, sill, sill + h, M.trim, -cd / 2, cd / 2); fb(w / 2 - 0.006, w / 2 + cw, sill, sill + h, M.trim, -cd / 2, cd / 2);
+    const mv = new THREE.Group(); mv.name = 'Door'; mv.userData.door = { kind: 'move', isOpen: false, closed: 0, opened: -(pw - 0.06) };
+    for (const [x0, x1, z0, z1, T] of [[-w / 2, -w / 2 + pw, -0.035, 0.0, f], [w / 2 - pw, w / 2, 0.0, 0.035, mv]]) {   // panel + teal band + round pulls
+      T.add(block(x0, x1, sill, sill + h, z0, z1, M.fusumaPaper));
+      T.add(block(x0, x1, sill + h * 0.4, sill + h * 0.52, z0 - 0.006, z1 + 0.006, M.fusumaBand));
+      const pu = (x0 + x1) / 2 < 0 ? x0 + 0.09 : x1 - 0.09; T.add(block(pu - 0.03, pu + 0.03, sill + h * 0.5 - 0.03, sill + h * 0.5 + 0.03, z0 - 0.009, z1 + 0.009, M.pull));
+    }
+    f.add(mv);
   } else if (o.kind === 'casing') {
     const cw = 0.045, cd = t + 0.03;
-    fb(-w / 2 - cw, w / 2 + cw, sill + h, sill + h + cw, M.trim, -cd / 2, cd / 2);
-    fb(-w / 2 - cw, -w / 2, sill, sill + h, M.trim, -cd / 2, cd / 2);
-    fb(w / 2, w / 2 + cw, sill, sill + h, M.trim, -cd / 2, cd / 2);
+    fb(-w / 2 - cw, w / 2 + cw, sill + h - 0.006, sill + h + cw, M.trim, -cd / 2, cd / 2);
+    fb(-w / 2 - cw, -w / 2 + 0.006, sill, sill + h, M.trim, -cd / 2, cd / 2);
+    fb(w / 2 - 0.006, w / 2 + cw, sill, sill + h, M.trim, -cd / 2, cd / 2);
     if (o.leaf) {
       // hinged door leaf, left open at angle o.leaf (rad); glass:true -> gridded glass door
-      const pv = new THREE.Group();
-      pv.position.set(-w / 2 + 0.01, sill, 0);
-      pv.rotation.y = o.leaf;
-      const lw = w - 0.02, lh = h - 0.01, add = (...a) => pv.add(block(...a)), LM = o.leafMat || M.doorIn;
+      const pv = new THREE.Group(); pv.name = 'Door';
+      const hr = !!o.hingeRight; pv.position.set(hr ? w / 2 - 0.01 : -w / 2 + 0.01, sill, 0);   // hingeRight: hinge on the +x jamb
+      pv.rotation.y = o.leaf; pv.userData.door = { kind: 'rot', isOpen: true, closed: 0, opened: o.leaf };
+      const lw = w - 0.02, lh = h - 0.01, LM = o.leafMat || M.doorIn;
+      const add = (x0, x1, ...r) => pv.add(block(hr ? -x1 : x0, hr ? -x0 : x1, ...r));
       if (o.glass) {
         const gm = o.glass === 'frosted' ? M.glassFrosted : M.glass;
         add(0, 0.06, 0, lh, -0.02, 0.02, LM); add(lw - 0.06, lw, 0, lh, -0.02, 0.02, LM);
         add(0, lw, lh - 0.06, lh, -0.02, 0.02, LM); add(0, lw, 0, 0.12, -0.02, 0.02, LM);
-        if (o.glass !== 'frosted') { add(lw / 2 - 0.02, lw / 2 + 0.02, 0.12, lh - 0.06, -0.018, 0.018, LM); for (let j = 1; j < 4; j++) { const y = 0.12 + (j * (lh - 0.18)) / 4; add(0.06, lw - 0.06, y - 0.02, y + 0.02, -0.018, 0.018, LM); } }
-        pv.add(block(0.06, lw - 0.06, 0.12, lh - 0.06, -0.005, 0.005, gm, { cast: false }));
+        { add(lw / 2 - 0.02, lw / 2 + 0.02, 0.12, lh - 0.06, -0.018, 0.018, LM); for (let j = 1; j < 4; j++) { const y = 0.12 + (j * (lh - 0.18)) / 4; add(0.06, lw - 0.06, y - 0.02, y + 0.02, -0.018, 0.018, LM); } }
+        add(0.06, lw - 0.06, 0.12, lh - 0.06, -0.005, 0.005, gm, { cast: false });
       } else add(0, lw, 0, lh, -0.02, 0.02, M.doorIn);
-      for (const zs of [-1, 1]) { const kn = mesh(new THREE.SphereGeometry(0.032, 12, 8), M.white); kn.position.set(lw - 0.09, 0.95, zs * 0.04); pv.add(kn); }
+      for (const zs of [-1, 1]) { const kn = mesh(new THREE.SphereGeometry(0.032, 12, 8), M.white); kn.position.set(hr ? -(lw - 0.09) : lw - 0.09, 0.95, zs * 0.04); pv.add(kn); }
       f.add(pv);
     }
   }
   // walk-through: doors you can pass through (front door, glass sliding doors, folding / sliding doors, open leaves)
-  if (['slide', 'entry2', 'shoji', 'accordion', 'sliding'].includes(o.kind) && (o.kind !== 'slide' || o.door || sill < 0.25)) f.traverse((m) => { if (m.isMesh) m.userData.pass = true; });
+  if (['slide', 'entry2', 'shoji', 'accordion', 'sliding', 'fusuma'].includes(o.kind) && (o.kind !== 'slide' || o.door || sill < 0.25)) f.traverse((m) => { if (m.isMesh) m.userData.pass = true; });
   f.traverse((m) => { if (m.isMesh && m.parent && m.parent !== f && o.leaf) m.userData.pass = true; });
+  // every moving door part: excluded from the static colliders; main.js blocks with it only while it is closed
+  f.traverse((g) => { if (g.name === 'Door') g.traverse((m) => { if (m.isMesh) { m.userData.doorPart = true; m.userData.pass = true; } }); });
   G.add(f);
 }
 
@@ -319,8 +346,9 @@ export function hipRoof({ x0, x1, z0, z1, ye, pitch, idx = 0, caps = true, fasci
 
 export function tree(x, z, s = 1, kind = 0) {
   const g = group('Tree');
-  const th = (kind === 2 ? 0.9 : 1.5) * s;
+  const th = (kind === 2 ? 1.3 : 2.2) * s;                                    // tall trunk, canopy above the 1.8 m wall (새 영상 2:33)
   g.add(cyl(x, 0, z, 0.1 * s, th, M.trunk, 8, 0.07 * s));
+  for (const a of [0.6, 2.4, 4.3]) g.add(beam([x, th * 0.75, z], [x + Math.cos(a) * 0.45 * s, th + 0.25 * s, z + Math.sin(a) * 0.45 * s], 0.05 * s, 0.05 * s, M.trunk));
   const n = kind === 2 ? 4 : 7;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + rr(-0.3, 0.3);
@@ -385,7 +413,8 @@ export function roofField({ rects, ye, pitch, clip, holes = [], inner = [], step
     return geo;
   };
   const g = new THREE.Group();
-  g.add(mesh(build((k) => H[k], (x, z) => !(clip && inR(x, z, clip)), false), M.roof, { name: 'RoofSurface' }));
+  const clips = !clip ? [] : Array.isArray(clip[0]) ? clip : [clip];
+  g.add(mesh(build((k) => H[k], (x, z) => !clips.some(r => inR(x, z, r)), false), M.roof, { name: 'RoofSurface' }));
   const inside = (x, z) => inner.some(r => inR(x, z, r)), noHole = (x, z) => !holes.some(r => inR(x, z, r));
   g.add(mesh(build(() => ye - 0.005, (x, z) => noHole(x, z) && inside(x, z), true), M.ceilingWood, { cast: false, name: 'Ceiling1F' }));   // wood plank ceiling indoors
   g.add(mesh(build(() => ye - 0.005, (x, z) => !inside(x, z), true), M.soffit, { cast: false, name: 'Soffit1F' }));                    // white eave underside outdoors

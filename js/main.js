@@ -29,9 +29,22 @@ const labelRenderer = new CSS2DRenderer({ element: $('#labels') });
 labelRenderer.setSize(innerWidth, innerHeight);
 
 const scene = new THREE.Scene();
-const BG = new THREE.Color('#ecebe6');
-scene.background = BG;
-scene.fog = new THREE.Fog(BG, 70, 150);
+// daytime sky: blue gradient dome with soft clouds
+const BG = new THREE.Color('#d6e9f7');
+{
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, c.height);
+  gr.addColorStop(0, '#3f86d6'); gr.addColorStop(0.35, '#7db6ea'); gr.addColorStop(0.5, '#d6e9f7'); gr.addColorStop(1, '#e9eef0');
+  g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 26; i++) {
+    const x = Math.random() * c.width, y = 70 + Math.random() * 150, r = 18 + Math.random() * 34;
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(x + (k - 3) * r * 0.7, y + Math.sin(k) * r * 0.25, r * 1.1, r * 0.55, 0, 0, Math.PI * 2); g.fill(); }
+  }
+  const sky = new THREE.CanvasTexture(c); sky.mapping = THREE.EquirectangularReflectionMapping; sky.colorSpace = THREE.SRGBColorSpace;
+  scene.background = sky;
+}
+scene.fog = new THREE.Fog(BG, 80, 170);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.45;
@@ -39,12 +52,12 @@ scene.environmentIntensity = 0.45;
 const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 400);
 
 // lights: sky/ground bounce + warm sun with soft shadows + cool fill
-scene.add(new THREE.HemisphereLight('#ffffff', '#d6ccbb', 0.8));
-const sun = new THREE.DirectionalLight('#fff3df', 2.4);
+scene.add(new THREE.HemisphereLight('#cfe6ff', '#cfc6b2', 0.9));   // daylight sky / ground bounce
+const sun = new THREE.DirectionalLight('#fff8ec', 2.6);
 sun.position.set(13, 24, 15);
 sun.castShadow = true;
 sun.shadow.mapSize.set(isMobile ? 2048 : 4096, isMobile ? 2048 : 4096);
-Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 90 });
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 110 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
@@ -53,7 +66,7 @@ fill.position.set(-14, 9, -10);
 scene.add(fill);
 
 // infinite floor that fades into the background
-const floor = new THREE.Mesh(new THREE.CircleGeometry(160, 64), new THREE.MeshStandardMaterial({ color: '#e7e5df', roughness: 1 }));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(160, 64), new THREE.MeshStandardMaterial({ color: '#cfd6c4', roughness: 1 }));
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -0.7;
 floor.receiveShadow = true;
@@ -83,14 +96,59 @@ controls.zoomSpeed = 0.9;
 controls.panSpeed = 0.8;
 controls.screenSpacePanning = true;
 controls.minDistance = 3;
-controls.maxDistance = 70;
+controls.maxDistance = 85;
 controls.maxPolarAngle = THREE.MathUtils.degToRad(86);
 controls.autoRotateSpeed = 0.7;
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
 /* ---------------- model ---------------- */
-let root, parts = {}, houseBox = new THREE.Box3();
+let root, parts = {}, ceilings = [], houseBox = new THREE.Box3();
+// garden dog: wanders between garden spots (plan coords), wags its tail when it stops
+let shiro = null; const SH = { wp: [[-4.1, 1.45], [-5.2, 2.2], [-4.4, 3.2], [-4.0, 4.1], [-5.0, 3.8], [-6.8, 2.3], [-5.5, 0.9]], i: 0, wait: 1, t: 0, parts: {} };
+function animateShiro(dt) {
+  if (!shiro) return;
+  const P = SH.parts; SH.t += dt;
+  if (SH.wait > 0) {                                                               // standing: wag + look around
+    SH.wait -= dt;
+    if (P.tail) P.tail.rotation.z = Math.sin(SH.t * 14) * 0.4;
+    if (P.head) P.head.rotation.y = Math.sin(SH.t * 0.9) * 0.35;
+    for (const l of P.legs) l.rotation.x *= 0.8;
+    return;
+  }
+  const [tx, tz] = SH.wp[SH.i], dx = tx - shiro.position.x, dz = tz - shiro.position.z, L = Math.hypot(dx, dz);
+  if (L < 0.04) { SH.i = (SH.i + 1) % SH.wp.length; SH.wait = 1.2 + Math.random() * 3.5; return; }
+  const st = Math.min(L, 0.42 * dt); shiro.position.x += (dx / L) * st; shiro.position.z += (dz / L) * st;
+  let dy = Math.atan2(dx, dz) - shiro.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); shiro.rotation.y += dy * Math.min(1, dt * 6);
+  const ph = SH.t * 11, sw = Math.sin(ph) * 0.55;
+  if (P.legs.length === 4) { P.legs[0].rotation.x = sw; P.legs[3].rotation.x = sw; P.legs[1].rotation.x = -sw; P.legs[2].rotation.x = -sw; }
+  if (P.body) P.body.position.y = Math.abs(Math.sin(ph)) * 0.015;
+  if (P.tail) P.tail.rotation.z = Math.sin(SH.t * 9) * 0.35;
+  if (P.head) P.head.rotation.y *= 0.9;
+}
+
+// doors: every group with userData.door (hinged leaves, front door, gate, sliding fusuma / grid doors, accordion)
+// click / tap toggles; closed doors block walking
+let doors = [], doorMeshes = [];
+const pickRay = new THREE.Raycaster(), tmpV = new THREE.Vector3();
+function doorOf(o) { for (let p = o; p; p = p.parent) if (p.userData && p.userData.door) return p; return null; }
+function toggleDoor(g) { if (g) g.userData.door.isOpen = !g.userData.door.isOpen; }
+function closedDoorMeshes() { const out = []; for (const g of doors) if (!g.userData.door.isOpen) out.push(...g.userData.meshes); return out; }
+function animateDoors(dt) {
+  const k = Math.min(1, dt * 6);
+  for (const g of doors) {
+    const d = g.userData.door;
+    if (d.kind === 'rot') g.rotation.y += ((d.isOpen ? d.opened : d.closed) - g.rotation.y) * k;
+    else if (d.kind === 'move') g.position.x += ((d.isOpen ? d.opened : d.closed) - g.position.x) * k;
+    else if (d.kind === 'scale') g.scale.x += ((d.isOpen ? d.opened : d.closed) - g.scale.x) * k;
+    else if (d.kind === 'acc') for (const p of d.parts) { const s = d.isOpen ? p.O : p.C; p.m.position.x += (s.x - p.m.position.x) * k; p.m.rotation.y += (s.r - p.m.rotation.y) * k; }
+  }
+}
+function pick(cx, cy, objs) {
+  const r = renderer.domElement.getBoundingClientRect();
+  pickRay.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
+  return pickRay.intersectObjects(objs, false)[0] || null;
+}
 const labels = [];
 
 async function loadModel() {
@@ -125,7 +183,7 @@ function makeLabels() {
 const state = { floor: 'all', roofHidden: false, auto: false, view: 'overview' };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const VIEWS = {
-  overview: { t: V(0.0, 2.0, 0.0), p: V(22, 16, 28) },
+  overview: { t: V(0.0, 2.0, 0.0), p: V(24, 17, 30) },
   front:    { t: V(0.4, 2.4, 0), p: V(0.4, 3.2, 25) },
   back:     { t: V(0.4, 2.4, 0), p: V(0.4, 3.6, -25) },
   left:     { t: V(0.2, 2.4, 0), p: V(-25, 3.6, 0.2) },
@@ -181,6 +239,7 @@ function applyVisibility() {
   const roof = f === 'all' && !state.roofHidden;
   parts.r1 && (parts.r1.visible = roof);
   parts.r2 && (parts.r2.visible = roof);
+  for (const c of ceilings) c.visible = roof;   // room ceilings: shown with the roof / in walk mode, hidden for cut-away & plan views
   for (const l of labels) {
     const fl = l.userData.floor;
     l.visible = f === String(fl) || (f === 'all' && state.roofHidden && fl === 2);
@@ -277,15 +336,16 @@ function exportGLB() {
 
 
 /* ---------------- walk-through mode (first person, like a model-house site) ---------------- */
-const walk = { on: false, yaw: 0, pitch: -0.05, feet: 0, eye: 1.6, keys: {}, colliders: [], floors: [], saved: null, joy: { x: 0, y: 0 }, drag: null };
+const walk = { pos: new THREE.Vector3(), mode: 1, jumpH: 0, jumpV: 0, target: null, on: false, yaw: 0, pitch: -0.05, feet: 0, eye: 0.95,   // eye level of a 105.9 cm five-year-old
+  keys: {}, colliders: [], floors: [], saved: null, joy: { x: 0, y: 0 }, drag: null };
 const SPOTS = {
-  gate:    { p: [3.7, 8.3], yaw: 0 },
-  genkan:  { p: [3.65, 3.2], yaw: 0 },
-  living:  { p: [0.7, 0.45], yaw: Math.PI * 0.78 },
-  tatami:  { p: [-2.9, -2.4], yaw: Math.PI / 2 },
-  kitchen: { p: [0.3, -0.75], yaw: 0 },
-  f2:      { p: [3.6, -0.55], yaw: Math.PI * 0.85, f: 2 },
-  garden:  { p: [-6.5, 6.4], yaw: -Math.PI * 0.8 },
+  gate:    { p: [2.35, 6.3], yaw: 0 },
+  genkan:  { p: [2.1, 2.95], yaw: 0 },
+  living:  { p: [1.0, 0.75], yaw: Math.PI * 0.78 },
+  tatami:  { p: [-2.7, -1.9], yaw: Math.PI / 2 },
+  kitchen: { p: [0.2, -0.3], yaw: 0 },
+  f2:      { p: [1.4, -0.9], yaw: Math.PI * 0.5, f: 2 },
+  garden:  { p: [-5.2, 4.7], yaw: Math.PI * 0.85 },
 };
 const wRay = new THREE.Raycaster();
 function collectColliders() {
@@ -297,7 +357,7 @@ function collectColliders() {
     if (skip || o.name === 'CarportRoof') return;
     if (o.userData.pass) return;            // doors: neither floor nor wall
     walk.floors.push(o);
-    if (!ground) walk.colliders.push(o);
+    if (!ground && !o.userData.step) walk.colliders.push(o);   // stair treads: floor only (steep Japanese stair)
   });
 }
 function groundAt(x, z, fromY) {
@@ -308,9 +368,10 @@ function groundAt(x, z, fromY) {
 function blocked(x, z, dx, dz) {
   const len = Math.hypot(dx, dz); if (len < 1e-6) return false;
   const dir = new THREE.Vector3(dx / len, 0, dz / len);
-  for (const hgt of [0.5, 1.25]) {
-    wRay.set(new THREE.Vector3(x, walk.feet + hgt, z), dir); wRay.far = len + 0.28;
+  for (const hgt of [0.35, 0.85]) {                                                    // child-height body
+    wRay.set(new THREE.Vector3(x, walk.feet + hgt, z), dir); wRay.far = len + 0.24;
     if (wRay.intersectObjects(walk.colliders, false).length) return true;
+    if (wRay.intersectObjects(closedDoorMeshes(), false).length) return true;
   }
   const g = groundAt(x + dx, z + dz, walk.feet + 0.5);   // too high a step = wall
   return g !== null && g - walk.feet > 0.42;
@@ -318,7 +379,7 @@ function blocked(x, z, dx, dz) {
 function placeAt(name) {
   const s = SPOTS[name];
   const y0 = s.f === 2 ? FL2 + 1.0 : 2.6, px = s.p[0] * PLAN_SCALE, pz = s.p[1] * PLAN_SCALE;
-  camera.position.x = px; camera.position.z = pz;
+  walk.pos.set(px, 0, pz);
   const g = groundAt(px, pz, y0); walk.feet = g ?? 0;
   walk.yaw = s.yaw; walk.pitch = -0.05;
 }
@@ -335,7 +396,10 @@ function setWalk(on) {
     if (!walk.colliders.length) collectColliders();
     camera.fov = 78; camera.near = 0.05; camera.updateProjectionMatrix();
     placeAt('gate');
+    if (!avatar) avatar = makeAvatar();
+    setView(walk.mode);
   } else {
+    walk.target = null; marker.visible = false; if (avatar) avatar.visible = false;
     controls.enabled = true;
     camera.fov = walk.saved.fov; camera.near = 0.1; camera.updateProjectionMatrix();
     camera.rotation.set(0, 0, 0);
@@ -345,42 +409,120 @@ function setWalk(on) {
   }
 }
 function updateWalk(dt) {
-  const k = walk.keys, run = k.shift ? 2.0 : 1.0, sp = 1.9 * run * dt;
+  const k = walk.keys, run = k.shift ? 2.0 : 1.0, sp = 1.5 * run * dt;   // child walking pace
   let f = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0) - walk.joy.y;
   let r = (k.d ? 1 : 0) - (k.a ? 1 : 0) + walk.joy.x;
   if (k.arrowleft) walk.yaw += 1.8 * dt;
   if (k.arrowright) walk.yaw -= 1.8 * dt;
   const n = Math.hypot(f, r); if (n > 1) { f /= n; r /= n; }
   const sy = Math.sin(walk.yaw), cy = Math.cos(walk.yaw);
-  const dx = (-sy * f + cy * r) * sp, dz = (-cy * f - sy * r) * sp;
-  const p = camera.position;
-  if (!blocked(p.x, p.z, dx, 0)) p.x += dx;
-  if (!blocked(p.x, p.z, 0, dz)) p.z += dz;
+  let dx = (-sy * f + cy * r) * sp, dz = (-cy * f - sy * r) * sp;
+  const p = walk.pos;
+  if (n > 0.01) { walk.target = null; marker.visible = false; }
+  else if (walk.target) {                                                         // click-to-move
+    const tx = walk.target.x - p.x, tz = walk.target.z - p.z, L = Math.hypot(tx, tz);
+    if (L < 0.15) { walk.target = null; marker.visible = false; }
+    else {
+      const s2 = Math.min(L, 2.2 * dt); dx = (tx / L) * s2; dz = (tz / L) * s2;
+      let dy = Math.atan2(-tx, -tz) - walk.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); walk.yaw += dy * Math.min(1, dt * 3);
+    }
+  }
+  const bx = blocked(p.x, p.z, dx, 0), bz = blocked(p.x, p.z, 0, dz);
+  if (!bx) p.x += dx;
+  if (!bz) p.z += dz;
+  if (walk.target && bx && bz) { walk.target = null; marker.visible = false; }
   const g = groundAt(p.x, p.z, walk.feet + 0.5);
   if (g !== null) walk.feet += (g - walk.feet) * Math.min(1, dt * (g < walk.feet ? 9 : 14));
-  p.y = walk.feet + walk.eye;
-  camera.rotation.order = 'YXZ';
-  camera.rotation.set(walk.pitch, walk.yaw, 0);
+  if (walk.jumpV !== 0 || walk.jumpH > 0) {                                       // jump arc (gravity)
+    walk.jumpV -= 9.8 * dt; walk.jumpH += walk.jumpV * dt;
+    if (walk.jumpH <= 0) { walk.jumpH = 0; walk.jumpV = 0; }
+  }
+  const fy = walk.feet + walk.jumpH;
+  const moving = n > 0.01 || !!walk.target;
+  if (avatar) {                                                                    // avatar follows the walker
+    avatar.position.set(p.x, fy, p.z); avatar.rotation.y = walk.yaw + Math.PI;
+    walk.step = (walk.step || 0) + (moving ? dt * 9 * run : 0);
+    const sw = moving ? Math.sin(walk.step) * 0.6 : 0, A = avatar.userData;
+    A.legL.rotation.x = sw; A.legR.rotation.x = -sw; A.armL.rotation.x = -sw * 0.8; A.armR.rotation.x = sw * 0.8;
+  }
+  if (walk.mode === 1) {                                                           // 1st person: eyes of a 105.9 cm child
+    camera.position.set(p.x, fy + walk.eye, p.z);
+    camera.rotation.order = 'YXZ'; camera.rotation.set(walk.pitch, walk.yaw, 0);
+  } else {                                                                         // 3rd person: behind and above the avatar, pulled in by walls
+    const head = new THREE.Vector3(p.x, fy + 0.9, p.z), cp = Math.cos(walk.pitch);
+    const back = new THREE.Vector3(Math.sin(walk.yaw) * cp, -Math.sin(walk.pitch) + 0.35, Math.cos(walk.yaw) * cp).normalize();
+    let dist = 2.4; wRay.set(head, back); wRay.far = dist;
+    const hit = wRay.intersectObjects(walk.colliders, false)[0]; if (hit) dist = Math.max(0.4, hit.distance - 0.2);
+    camera.position.copy(head).addScaledVector(back, dist);
+    camera.lookAt(head.x - Math.sin(walk.yaw) * 1.2, head.y + Math.sin(walk.pitch) * 1.2, head.z - Math.cos(walk.yaw) * 1.2);
+  }
+}
+// 3rd-person avatar: an original kid design (not a licensed character) — 105.9 cm tall
+let avatar = null;
+function makeAvatar() {
+  const g = new THREE.Group(), S = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const skin = S('#f2c9a5'), shirt = S('#3fa66b'), shorts = S('#2f3f73'), cap = S('#2f6fc4'), shoe = S('#f4f4f2'), hair = S('#4a3527');
+  const add = (geo, mat, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+  const limb = (x, y, mat, len, r) => { const piv = new THREE.Group(); piv.position.set(x, y, 0); g.add(piv); add(new THREE.CylinderGeometry(r, r * 0.9, len, 10), mat, 0, -len / 2, 0, piv); return piv; };
+  const legL = limb(-0.07, 0.44, shorts, 0.42, 0.055), legR = limb(0.07, 0.44, shorts, 0.42, 0.055);
+  for (const L of [legL, legR]) { add(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 10), skin, 0, -0.27, 0, L); add(new THREE.BoxGeometry(0.1, 0.06, 0.17), shoe, 0, -0.41, 0.03, L); }
+  add(new THREE.BoxGeometry(0.28, 0.32, 0.17), shirt, 0, 0.6, 0);                  // torso
+  const armL = limb(-0.17, 0.74, shirt, 0.28, 0.04), armR = limb(0.17, 0.74, shirt, 0.28, 0.04);
+  for (const A of [armL, armR]) add(new THREE.SphereGeometry(0.04, 10, 8), skin, 0, -0.31, 0, A);
+  add(new THREE.SphereGeometry(0.135, 20, 16), skin, 0, 0.9, 0);                   // head (top ≈ 1.04 m) + cap ≈ 1.06 m
+  const hr = add(new THREE.SphereGeometry(0.14, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, 0, 0.9, -0.005); hr.scale.set(1, 1, 1);
+  add(new THREE.SphereGeometry(0.142, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), cap, 0, 0.915, 0);
+  add(new THREE.BoxGeometry(0.2, 0.015, 0.12), cap, 0, 0.965, 0.15);               // cap brim
+  for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.015, 8, 6), S('#222222'), sx * 0.045, 0.91, 0.125);
+  g.userData = { legL, legR, armL, armR }; g.visible = false; scene.add(g); return g;
+}
+function setView(mode) {
+  walk.mode = mode; if (avatar) avatar.visible = walk.on && mode === 3;
+  const b = document.getElementById('btnView'); if (b) b.textContent = mode === 3 ? '1인칭으로' : '3인칭으로';
 }
 $('#btnWalk').addEventListener('click', () => setWalk(true));
 $('#btnWalkExit').addEventListener('click', () => setWalk(false));
+$('#btnView').addEventListener('click', () => setView(walk.mode === 1 ? 3 : 1));
 document.querySelectorAll('[data-spot]').forEach((b) => b.addEventListener('click', () => placeAt(b.dataset.spot)));
 addEventListener('keydown', (e) => {
   if (!walk.on) return;
   const key = e.key.toLowerCase(); walk.keys[key] = true; walk.keys.shift = e.shiftKey;
   if (key.startsWith('arrow') || key === ' ') e.preventDefault();
+  if (key === ' ' && walk.jumpH === 0 && walk.jumpV === 0) walk.jumpV = 2.8;   // jump
   if (key === 'escape') setWalk(false);
+  if (key === 'v') setView(walk.mode === 1 ? 3 : 1);
+  if (key === 'e') { const h = pick(innerWidth / 2, innerHeight / 2, doorMeshes); if (h && h.distance < 3) toggleDoor(doorOf(h.object)); }
 });
 addEventListener('keyup', (e) => { walk.keys[e.key.toLowerCase()] = false; walk.keys.shift = e.shiftKey; });
 addEventListener('blur', () => { walk.keys = {}; });
-renderer.domElement.addEventListener('pointerdown', (e) => { if (walk.on) { walk.drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; renderer.domElement.setPointerCapture(e.pointerId); } });
+renderer.domElement.addEventListener('pointerdown', (e) => { if (walk.on) { walk.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, x0: e.clientX, y0: e.clientY }; renderer.domElement.setPointerCapture(e.pointerId); } });
 renderer.domElement.addEventListener('pointermove', (e) => {
   if (!walk.on || !walk.drag || walk.drag.id !== e.pointerId) return;
   walk.yaw -= (e.clientX - walk.drag.x) * 0.0042;
   walk.pitch = THREE.MathUtils.clamp(walk.pitch - (e.clientY - walk.drag.y) * 0.0035, -1.2, 1.1);
   walk.drag.x = e.clientX; walk.drag.y = e.clientY;
 });
-renderer.domElement.addEventListener('pointerup', () => { walk.drag = null; });
+let downAt = null;
+addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; }, true);
+renderer.domElement.addEventListener('pointerup', (e) => {
+  const d = walk.drag; walk.drag = null;
+  if (!walk.on || !d || Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 6) return;
+  const h = pick(e.clientX, e.clientY, [...walk.floors, ...doorMeshes]);
+  if (!h) return;
+  const g = doorOf(h.object);
+  if (g) { if (h.distance < 7) toggleDoor(g); return; }                     // click a door: open / close
+  const n = h.face ? tmpV.copy(h.face.normal).transformDirection(h.object.matrixWorld) : null;
+  if (n && n.y > 0.6 && h.distance < 30) {                                     // click the floor: walk there
+    walk.target = new THREE.Vector3(h.point.x, h.point.y, h.point.z);
+    marker.position.set(h.point.x, h.point.y + 0.02, h.point.z); marker.visible = true;
+  }
+});
+renderer.domElement.addEventListener('click', (e) => {                         // orbit view: click a door to open / close it
+  if (walk.on || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;
+  const h = pick(e.clientX, e.clientY, doorMeshes); if (h) toggleDoor(doorOf(h.object));
+});
+const marker = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.24, 32), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthTest: false }));
+marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.renderOrder = 10; scene.add(marker);
 // touch joystick
 const joy = $('#joy'), knob = $('#joyKnob');
 function joyMove(e) {
@@ -395,7 +537,7 @@ joy.addEventListener('pointerup', () => { walk.joy.x = walk.joy.y = 0; knob.styl
 
 /* ---------------- camera safety ---------------- */
 const tmpRay = new THREE.Ray();
-const PAN_MIN = V(-17, -0.5, -13), PAN_MAX = V(17, 11, 17);
+const PAN_MIN = V(-21, -0.5, -16), PAN_MAX = V(21, 11, 21);
 function constrainCamera() {
   controls.target.clamp(PAN_MIN, PAN_MAX);
   if (camera.position.y < 0.35) camera.position.y = 0.35;
@@ -422,6 +564,8 @@ let lastT = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  animateDoors(dt);
+  animateShiro(dt);
   if (walk.on) updateWalk(dt);
   else {
     if (tween.active) stepTween(now);
@@ -437,6 +581,11 @@ function loop(now) {
   root = await loadModel();
   scene.add(root);
   parts = { f1: root.getObjectByName('Floor1'), f2: root.getObjectByName('Floor2'), r1: root.getObjectByName('Roof1'), r2: root.getObjectByName('Roof2') };
+  ceilings = []; root.traverse((o) => { if (/^Ceiling/.test(o.name)) ceilings.push(o); });
+  shiro = root.getObjectByName('Dog');
+  if (shiro) SH.parts = { body: shiro.getObjectByName('DogBody'), head: shiro.getObjectByName('DogHead'), tail: shiro.getObjectByName('DogTail'), legs: ['legFL', 'legFR', 'legBL', 'legBR'].map((n) => shiro.getObjectByName(n)).filter(Boolean) };
+  doors = []; doorMeshes = [];
+  root.traverse((o) => { if (o.userData && o.userData.door) { const ms = []; o.traverse((m) => { if (m.isMesh) ms.push(m); }); o.userData.meshes = ms; doors.push(o); doorMeshes.push(...ms); } });
   for (const k of ['f1', 'f2', 'r1', 'r2']) if (parts[k]) houseBox.expandByObject(parts[k]);
   houseBox.expandByScalar(0.2);
   makeLabels();
