@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Nohara Residence — 3D Model House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="labels"></div>
+
+  <header class="brand">
+    <div class="eyebrow">Model House — No. 01</div>
+    <h1>Nohara Residence</h1>
+    <p class="sub">카스카베 2층 단독주택 · 인터랙티브 3D 모델하우스</p>
+  </header>
+
+  <aside class="spec">
+    <dl>
+      <dt>Site</dt><dd>18.2 × 12.9 m</dd>
+      <dt>Floor</dt><dd>1F 74㎡ · 2F 37㎡</dd>
+      <dt>Rooms</dt><dd>3 Rooms · LDK · Carport</dd>
+      <dt>Structure</dt><dd>Wood frame · Hip roof</dd>
+    </dl>
+  </aside>
+
+  <div class="caption" id="caption"><span id="capView">외관 전체</span><i></i><span id="capFloor">전체 층</span></div>
+
+  <nav class="dock" id="dock">
+    <div class="grp">
+      <span class="gl">VIEW</span>
+      <button class="b on" data-view="overview">외관</button>
+      <button class="b" data-view="front">정면</button>
+      <button class="b" data-view="back">후면</button>
+      <button class="b" data-view="left">좌측</button>
+      <button class="b" data-view="right">우측</button>
+      <button class="b" data-view="top">위</button>
+    </div>
+    <div class="grp">
+      <span class="gl">FLOOR</span>
+      <button class="b on" data-floor="all">전체</button>
+      <button class="b" data-floor="1">1F</button>
+      <button class="b" data-floor="2">2F</button>
+    </div>
+    <div class="grp">
+      <button class="b walkbtn" id="btnWalk">걸어서 둘러보기</button>
+    </div>
+    <div class="grp">
+      <button class="b" id="btnRoof">지붕 숨기기</button>
+      <button class="b" id="btnAuto">자동 회전</button>
+      <button class="b ic" id="btnReset" title="초기 시점">↺</button>
+      <button class="b ic" id="btnExport" title="GLB 내보내기">GLB</button>
+    </div>
+  </nav>
+
+  <div class="hint" id="hint">드래그 회전 · 휠 확대 · 우클릭 이동 · 더블클릭 포커스</div>
+
+  <div class="walkui" id="walkUI" hidden>
+    <div class="spots">
+      <span class="gl">GO</span>
+      <button class="b" data-spot="gate">대문 앞</button>
+      <button class="b" data-spot="genkan">현관</button>
+      <button class="b" data-spot="living">거실</button>
+      <button class="b" data-spot="tatami">안방</button>
+      <button class="b" data-spot="kitchen">부엌</button>
+      <button class="b" data-spot="f2">2층 공부방</button>
+      <button class="b" data-spot="garden">마당</button>
+      <button class="b on" id="btnWalkExit">나가기 ✕</button>
+    </div>
+    <div class="walkhelp">W A S D / 방향키 이동 · 드래그로 둘러보기 · Shift 빠르게 · 계단은 그냥 걸어 올라가면 됩니다</div>
+    <div class="joy" id="joy"><i id="joyKnob"></i></div>
+  </div>
+
+  <div class="loader" id="loader"><div><div class="eyebrow">Nohara Residence</div><p id="loadMsg">모델을 구성하는 중…</p><span class="bar"><i></i></span></div></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
