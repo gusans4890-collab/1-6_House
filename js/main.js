@@ -141,6 +141,12 @@ function animateDoors(dt) {
     if (d.kind === 'rot') g.rotation.y += ((d.isOpen ? d.opened : d.closed) - g.rotation.y) * k;
     else if (d.kind === 'move') g.position.x += ((d.isOpen ? d.opened : d.closed) - g.position.x) * k;
     else if (d.kind === 'scale') g.scale.x += ((d.isOpen ? d.opened : d.closed) - g.scale.x) * k;
+    else if (d.kind === 'moveX') g.position.x += ((d.isOpen ? d.d : 0) - g.position.x) * k;
+    else if (d.kind === 'moveZ') g.position.z += ((d.isOpen ? d.d : 0) - g.position.z) * k;
+    else if (d.kind === 'vis') d.target.visible = d.isOpen;
+    else if (d.kind === 'rotZ') g.rotation.z += ((d.isOpen ? d.opened : d.closed) - g.rotation.z) * k;
+    else if (d.kind === 'rotX') g.rotation.x += ((d.isOpen ? d.opened : d.closed) - g.rotation.x) * k;
+    else if (d.kind === 'tuck') { const ax = d.dx ? 'x' : 'z', dd = d.dx || d.dz; if (d.base === undefined) d.base = g.position[ax]; g.position[ax] += ((d.isOpen ? d.base + dd : d.base) - g.position[ax]) * k; }
     else if (d.kind === 'acc') for (const p of d.parts) { const s = d.isOpen ? p.O : p.C; p.m.position.x += (s.x - p.m.position.x) * k; p.m.rotation.y += (s.r - p.m.rotation.y) * k; }
   }
 }
@@ -339,7 +345,7 @@ function exportGLB() {
 const walk = { pos: new THREE.Vector3(), mode: 1, jumpH: 0, jumpV: 0, target: null, on: false, yaw: 0, pitch: -0.05, feet: 0, eye: 0.95,   // eye level of a 105.9 cm five-year-old
   keys: {}, colliders: [], floors: [], saved: null, joy: { x: 0, y: 0 }, drag: null };
 const SPOTS = {
-  gate:    { p: [2.35, 6.3], yaw: 0 },
+  gate:    { p: [2.35, 7.3], yaw: 0 },
   genkan:  { p: [2.1, 2.95], yaw: 0 },
   living:  { p: [1.0, 0.75], yaw: Math.PI * 0.78 },
   tatami:  { p: [-2.7, -1.9], yaw: Math.PI / 2 },
@@ -461,12 +467,12 @@ function updateWalk(dt) {
 let avatar = null;
 function makeAvatar() {
   const g = new THREE.Group(), S = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-  const skin = S('#f2c9a5'), shirt = S('#3fa66b'), shorts = S('#2f3f73'), cap = S('#2f6fc4'), shoe = S('#f4f4f2'), hair = S('#4a3527');
+  const skin = S('#f2c9a5'), shirt = S('#e0302a'), shorts = S('#f2cf2e'), cap = S('#2f6fc4'), shoe = S('#f4f4f2'), hair = S('#4a3527');   // red tee + yellow shorts, original face
   const add = (geo, mat, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
   const limb = (x, y, mat, len, r) => { const piv = new THREE.Group(); piv.position.set(x, y, 0); g.add(piv); add(new THREE.CylinderGeometry(r, r * 0.9, len, 10), mat, 0, -len / 2, 0, piv); return piv; };
   const legL = limb(-0.07, 0.44, shorts, 0.42, 0.055), legR = limb(0.07, 0.44, shorts, 0.42, 0.055);
   for (const L of [legL, legR]) { add(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 10), skin, 0, -0.27, 0, L); add(new THREE.BoxGeometry(0.1, 0.06, 0.17), shoe, 0, -0.41, 0.03, L); }
-  add(new THREE.BoxGeometry(0.28, 0.32, 0.17), shirt, 0, 0.6, 0);                  // torso
+  add(new THREE.BoxGeometry(0.32, 0.32, 0.2), shirt, 0, 0.6, 0);                  // torso (sturdy 5-year-old build)
   const armL = limb(-0.17, 0.74, shirt, 0.28, 0.04), armR = limb(0.17, 0.74, shirt, 0.28, 0.04);
   for (const A of [armL, armR]) add(new THREE.SphereGeometry(0.04, 10, 8), skin, 0, -0.31, 0, A);
   add(new THREE.SphereGeometry(0.135, 20, 16), skin, 0, 0.9, 0);                   // head (top ≈ 1.04 m) + cap ≈ 1.06 m

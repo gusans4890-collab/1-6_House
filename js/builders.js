@@ -144,21 +144,39 @@ function fixture(G, o, cx, cz, y0, t, horiz, lo) {
         fb(s < 0 ? xb : xa - 0.04, s < 0 ? xb + 0.04 : xa, sill, top, FM, -0.04, 0.04);
         grid(xa, xb, sill + fw, top, 1, 3, FM, -0.03, 0.03, 0.015);
       }
-      pane(-w / 2 + sd + 0.04, w / 2 - sd - 0.04, sill + fw, top, M.glass);
+      { const xa = -w / 2 + sd + 0.04, xb = w / 2 - sd - 0.04, xm = (xa + xb) / 2;   // centre glass: right half slides open on click
+        f.add(block(xa, xm + 0.02, sill + fw, top, -0.022, -0.01, M.glass, { cast: false }));
+        const sh = new THREE.Group(); sh.name = 'Door'; sh.userData.door = { kind: 'moveX', isOpen: false, d: -(xb - xm - 0.02) };
+        sh.add(block(xm - 0.02, xb, sill + fw, top, 0.01, 0.022, M.glass, { cast: false }));
+        for (const [x0, x1, y0, y1] of [[xm - 0.035, xm + 0.005, sill + fw, top], [xb - 0.03, xb, sill + fw, top], [xm - 0.02, xb, sill + fw, sill + fw + 0.03], [xm - 0.02, xb, top - 0.03, top]]) sh.add(block(x0, x1, y0, y1, 0.006, 0.026, FM));
+        f.add(sh); }
       if (o.tbar) { pane(-w / 2 + fw, w / 2 - fw, top + 0.05, sill + h - fw, M.glassFrosted); grid(-w / 2, w / 2, top, sill + h, 5, 1, FM, -0.03, 0.03, 0.015); }
+    } else if (!o.bay && !o.grid) {
+      const one = (o.panes ?? (w > 1.9 ? 4 : w > 0.75 ? 2 : 1)) < 2;
+      // sliding sash: left half fixed (back track), right half slides over it on click
+      const GM = o.frosted ? M.glassFrosted : M.glass, xm = one ? -w / 2 + fw : 0, top = o.tbar ? sill + o.tbar : sill + h - fw;
+      if (!one) f.add(block(-w / 2 + fw, xm + 0.02, sill + fw, top, -0.022, -0.01, GM, { cast: false }));
+      const sh = new THREE.Group(); sh.name = 'Door'; sh.userData.door = { kind: 'moveX', isOpen: false, d: -(one ? w / 2 : w / 2 - fw - 0.02) };
+      sh.add(block(xm - 0.02, w / 2 - fw, sill + fw, top, 0.01, 0.022, GM, { cast: false }));
+      for (const [x0, x1, y0, y1] of [[xm - 0.035, xm + 0.005, sill + fw, top], [w / 2 - fw - 0.03, w / 2 - fw, sill + fw, top], [xm - 0.02, w / 2 - fw, sill + fw, sill + fw + 0.03], [xm - 0.02, w / 2 - fw, top - 0.03, top]]) sh.add(block(x0, x1, y0, y1, 0.006, 0.026, FM));
+      f.add(sh);
+      if (o.tbar) pane(-w / 2 + fw, w / 2 - fw, top + 0.05, sill + h - fw, M.glass);
     } else pane(-w / 2 + fw, w / 2 - fw, sill + fw, sill + h - fw, o.frosted ? M.glassFrosted : M.glass);
     if (o.bay && lo) {
       // projecting box window: white shell outside, wood lining inside, glass on the front face
       const p = o.bay, zi = lo * t / 2, zf = lo * (t / 2 + p), s0 = 0.06;
       const zA = Math.min(zi, zf), zB = Math.max(zi, zf);
-      f.add(block(-w / 2 - s0, w / 2 + s0, sill - 0.1, sill, zA, zB, M.wall), block(-w / 2 - s0, w / 2 + s0, sill + h, sill + h + 0.12, zA, zB, M.wall));
-      f.add(block(-w / 2 - s0, -w / 2, sill, sill + h, zA, zB, M.wall), block(w / 2, w / 2 + s0, sill, sill + h, zA, zB, M.wall));
-      const BL = p < 0.2 ? M.wall : M.wood;   // shallow surround: white lining (새 영상 2:36)
+      const SH = o.liningMat || M.wall;
+      f.add(block(-w / 2 - s0, w / 2 + s0, sill - 0.1, sill, zA, zB, SH), block(-w / 2 - s0, w / 2 + s0, sill + h, sill + h + 0.12, zA, zB, SH));
+      f.add(block(-w / 2 - s0, -w / 2, sill, sill + h, zA, zB, SH), block(w / 2, w / 2 + s0, sill, sill + h, zA, zB, SH));
+      const BL = o.liningMat || (p < 0.2 ? M.wall : M.wood);   // shallow surround: white lining (새 영상 2:36)
       f.add(block(-w / 2, w / 2, sill, sill + 0.02, zA, zB, BL), block(-w / 2, -w / 2 + 0.02, sill, sill + h, zA, zB, BL), block(w / 2 - 0.02, w / 2, sill, sill + h, zA, zB, BL));
       const zg = zf - lo * 0.04;
       fb(-w / 2, w / 2, sill, sill + 0.04, M.frame, zg - 0.03, zg + 0.03); fb(-w / 2, w / 2, sill + h - 0.04, sill + h, M.frame, zg - 0.03, zg + 0.03);
-      fb(-0.02, 0.02, sill, sill + h, M.frame, zg - 0.03, zg + 0.03);
-      pane(-w / 2, w / 2, sill + 0.04, sill + h - 0.04, M.glass, zg);
+      pane(-w / 2, 0.02, sill + 0.04, sill + h - 0.04, M.glass, zg - lo * 0.015);
+      { const sh = new THREE.Group(); sh.name = 'Door'; sh.userData.door = { kind: 'moveX', isOpen: false, d: -(w / 2 - 0.02) };   // bay window: right sash slides on click
+        sh.add(block(-0.02, w / 2, sill + 0.04, sill + h - 0.04, zg + lo * 0.01 - 0.006, zg + lo * 0.01 + 0.006, M.glass, { cast: false }));
+        sh.add(block(-0.035, 0.005, sill, sill + h, Math.min(zg, zg + lo * 0.03), Math.max(zg, zg + lo * 0.03), M.frame)); f.add(sh); }
     }
     if (lo && sill > 0.4) fb(-w / 2 - 0.06, w / 2 + 0.06, sill - 0.04, sill + 0.01, M.frame, lo * t * 0.4, lo * (t / 2 + 0.08));
     if (o.shutter && lo) {
@@ -221,10 +239,11 @@ function fixture(G, o, cx, cz, y0, t, horiz, lo) {
     const acc = new THREE.Group(); acc.name = 'Door'; const parts = [];
     for (let i = 0; i < n; i++) {
       const pnl = block(-pw / 2 - 0.01, pw / 2 + 0.01, sill, sill + h, -0.012, 0.012, o.mat || M.chairRed);
-      const sg = i % 2 ? 1 : -1, C = { x: -w / 2 + (i + 0.5) * pw, r: sg * 0.32 }, O = { x: w / 2 - 0.34 + (i + 0.5) * sw, r: sg * 1.25 };   // open: folded at the +x end
+      const sg = i % 2 ? 1 : -1, C = { x: -w / 2 + (i + 0.5) * pw, r: sg * 0.32 }, O = { x: o.foldLeft ? -w / 2 + 0.02 + (i + 0.5) * sw : w / 2 - 0.34 + (i + 0.5) * sw, r: sg * 1.25 };   // open: folded at one end
       const st = o.open ? O : C; pnl.position.set(st.x, sill + h / 2, 0); pnl.rotation.y = st.r;
       parts.push({ m: pnl, C, O }); acc.add(pnl);
     }
+    acc.position.z = (o.face ?? 0) * (t / 2 + 0.03);   // hung on one face of the wall
     acc.userData.door = { kind: 'acc', isOpen: !!o.open, parts }; f.add(acc);
     fb(-w / 2, w / 2, sill + h, sill + h + 0.05, M.trim, -0.03, 0.03);
   } else if (o.kind === 'sliding') {
@@ -234,6 +253,16 @@ function fixture(G, o, cx, cz, y0, t, horiz, lo) {
     const zp = (o.face ?? 1) * (t / 2 + 0.025), x0 = -w / 2 - w + 0.12;   // fusuma panel parked beside the opening (video: 거실 | 복도)
     f.add(block(x0, x0 + w, sill, sill + h, zp - 0.018, zp + 0.018, M.fusumaPaper));
     f.add(block(x0, x0 + w, sill + h, sill + h + 0.04, zp - 0.025, zp + 0.025, M.trim));     // track
+  } else if (o.kind === 'fusuma' && o.single) {
+    // one sliding panel, navy frame (집들이 영상 0:27 거실 ↔ 복도)
+    const cw = 0.045, cd = t + 0.03, NF = M.navyFrame;
+    fb(-w / 2 - cw, w / 2 + cw, sill + h - 0.006, sill + h + cw, M.livingTrim, -cd / 2, cd / 2);
+    fb(-w / 2 - cw, -w / 2 + 0.006, sill, sill + h, M.livingTrim, -cd / 2, cd / 2); fb(w / 2 - 0.006, w / 2 + cw, sill, sill + h, M.livingTrim, -cd / 2, cd / 2);
+    const mv = new THREE.Group(); mv.name = 'Door'; mv.userData.door = { kind: 'move', isOpen: false, closed: 0, opened: -(w - 0.08) };
+    mv.add(block(-w / 2, w / 2, sill, sill + h, -0.02, 0.02, M.fusumaPaper));
+    for (const [x0, x1, y0, y1] of [[-w / 2, -w / 2 + 0.035, sill, sill + h], [w / 2 - 0.035, w / 2, sill, sill + h], [-w / 2, w / 2, sill, sill + 0.035], [-w / 2, w / 2, sill + h - 0.035, sill + h]]) mv.add(block(x0, x1, y0, y1, -0.026, 0.026, NF));
+    mv.add(block(w / 2 - 0.1, w / 2 - 0.07, sill + 0.95, sill + 1.02, -0.03, 0.03, NF));
+    f.add(mv);
   } else if (o.kind === 'fusuma') {
     // two closed fusuma panels in a wood frame (walk-through)
     const cw = 0.045, cd = t + 0.03, pw = w / 2 + 0.02;
@@ -255,14 +284,15 @@ function fixture(G, o, cx, cz, y0, t, horiz, lo) {
       // hinged door leaf, left open at angle o.leaf (rad); glass:true -> gridded glass door
       const pv = new THREE.Group(); pv.name = 'Door';
       const hr = !!o.hingeRight; pv.position.set(hr ? w / 2 - 0.01 : -w / 2 + 0.01, sill, 0);   // hingeRight: hinge on the +x jamb
-      pv.rotation.y = o.leaf; pv.userData.door = { kind: 'rot', isOpen: true, closed: 0, opened: o.leaf };
+      const st = o.startOpen ?? false; pv.rotation.y = st ? o.leaf : 0; pv.userData.door = { kind: 'rot', isOpen: st, closed: 0, opened: o.leaf };   // doors start closed as in the video (click / E to open)
       const lw = w - 0.02, lh = h - 0.01, LM = o.leafMat || M.doorIn;
       const add = (x0, x1, ...r) => pv.add(block(hr ? -x1 : x0, hr ? -x0 : x1, ...r));
       if (o.glass) {
         const gm = o.glass === 'frosted' ? M.glassFrosted : M.glass;
         add(0, 0.06, 0, lh, -0.02, 0.02, LM); add(lw - 0.06, lw, 0, lh, -0.02, 0.02, LM);
         add(0, lw, lh - 0.06, lh, -0.02, 0.02, LM); add(0, lw, 0, 0.12, -0.02, 0.02, LM);
-        { add(lw / 2 - 0.02, lw / 2 + 0.02, 0.12, lh - 0.06, -0.018, 0.018, LM); for (let j = 1; j < 4; j++) { const y = 0.12 + (j * (lh - 0.18)) / 4; add(0.06, lw - 0.06, y - 0.02, y + 0.02, -0.018, 0.018, LM); } }
+        if (o.oneRail) add(0.06, lw - 0.06, lh * 0.42 - 0.025, lh * 0.42 + 0.025, -0.018, 0.018, LM);   // single mid rail (집들이 영상 욕실 문)
+        else { add(lw / 2 - 0.02, lw / 2 + 0.02, 0.12, lh - 0.06, -0.018, 0.018, LM); for (let j = 1; j < 4; j++) { const y = 0.12 + (j * (lh - 0.18)) / 4; add(0.06, lw - 0.06, y - 0.02, y + 0.02, -0.018, 0.018, LM); } }
         add(0.06, lw - 0.06, 0.12, lh - 0.06, -0.005, 0.005, gm, { cast: false });
       } else add(0, lw, 0, lh, -0.02, 0.02, M.doorIn);
       for (const zs of [-1, 1]) { const kn = mesh(new THREE.SphereGeometry(0.032, 12, 8), M.white); kn.position.set(hr ? -(lw - 0.09) : lw - 0.09, 0.95, zs * 0.04); pv.add(kn); }
@@ -415,6 +445,21 @@ export function roofField({ rects, ye, pitch, clip, holes = [], inner = [], step
   const g = new THREE.Group();
   const clips = !clip ? [] : Array.isArray(clip[0]) ? clip : [clip];
   g.add(mesh(build((k) => H[k], (x, z) => !clips.some(r => inR(x, z, r)), false), M.roof, { name: 'RoofSurface' }));
+  // eave skirt: the 0.1 m height grid can stop short of a rect edge — a thin roof-coloured band along every edge
+  // closes that gap so the roof runs right into the gutter (사용자 요청: 지붕과 빗물받이 사이 빈공간 없게)
+  { const w = 0.18, y0 = ye - 0.01, y1 = ye + 0.012, seg = 0.2;
+    const blocked = (x, z, self) => inner.some(r => inR(x, z, r)) || clips.some(r => inR(x, z, r)) || holes.some(r => inR(x, z, r))
+      || rects.some((r, i) => i !== self && inR(x, z, [r[0] + 0.05, r[1] - 0.05, r[2] + 0.05, r[3] - 0.05]));   // only on the outer eave, never indoors
+    rects.forEach(([x0, x1, z0, z1], ri) => {
+      const runs = [[x0, x1, z0, z0 + w, true], [x0, x1, z1 - w, z1, true], [z0, z1, x0, x0 + w, false], [z0, z1, x1 - w, x1, false]];
+      for (const [a, bb, c0, c1, hz] of runs) for (let u = a; u < bb - 1e-6; u += seg) {
+        const u1 = Math.min(bb, u + seg), um = (u + u1) / 2, cm = (c0 + c1) / 2;
+        if (hz ? blocked(um, cm, ri) : blocked(cm, um, ri)) continue;
+        const bx = hz ? block(u, u1, y0, y1, c0, c1, M.roof) : block(c0, c1, y0, y1, u, u1, M.roof); bx.name = 'RoofSurface'; g.add(bx);
+      }
+    });
+  }
+
   const inside = (x, z) => inner.some(r => inR(x, z, r)), noHole = (x, z) => !holes.some(r => inR(x, z, r));
   g.add(mesh(build(() => ye - 0.005, (x, z) => noHole(x, z) && inside(x, z), true), M.ceilingWood, { cast: false, name: 'Ceiling1F' }));   // wood plank ceiling indoors
   g.add(mesh(build(() => ye - 0.005, (x, z) => !inside(x, z), true), M.soffit, { cast: false, name: 'Soffit1F' }));                    // white eave underside outdoors

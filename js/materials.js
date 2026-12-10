@@ -83,11 +83,11 @@ const tatamiMap = makeTex(512, 512, [1.8, 1.8], (g) => {
 });
 
 const blockMap = makeTex(256, 128, [0.8, 0.4], (g, w, h) => {
-  g.fillStyle = '#bdb49c'; g.fillRect(0, 0, w, h);   // cream stone blocks (새 영상 정면)
+  g.fillStyle = '#b3a768'; g.fillRect(0, 0, w, h);   // yellow-beige blocks (집들이 영상 0:00 담장)
   for (let r = 0; r < 2; r++) {
     const off = r ? 64 : 0;
     for (let c = -1; c < 3; c++) {
-      g.fillStyle = `hsl(46,${24 + rr(-4, 4)}%,${82 + rr(-3, 3)}%)`;
+      g.fillStyle = `hsl(51,${50 + rr(-4, 4)}%,${70 + rr(-3, 3)}%)`;
       g.fillRect(c * 128 + off + 3, r * 64 + 3, 122, 58);
     }
   }
@@ -150,11 +150,11 @@ const louverMap = makeTex(64, 128, [0.4, 0.4], (g, w, h) => {
 });
 const tileYellowMap = gridTex([0.5, 0.5], 2, '#f3c63c', '#c99b18', 3);
 const tilePurpleMap = gridTex([0.5, 0.5], 2, '#7b64d5', '#5442a8', 3);
-const tilePinkMap = gridTex([0.3, 0.3], 2, '#dfa0c6', '#c27fa6', 2);
+const tilePinkMap = gridTex([0.15, 0.15], 2, '#f0dde8', '#bba6bb', 2);   // pale pink wall tiles (집들이 영상 3:03)
 const blockGrayMap = makeTex(256, 128, [0.8, 0.4], (g, w, h) => {
-  g.fillStyle = '#9d9c97'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#bdb27c'; g.fillRect(0, 0, w, h);   // side / back walls: lighter cream-yellow blocks (집들이 영상 6:06)
   for (let r = 0; r < 2; r++) for (let c = -1; c < 3; c++) {
-    g.fillStyle = `hsl(40,${4 + rr(-2, 2)}%,${74 + rr(-4, 4)}%)`;
+    g.fillStyle = `hsl(50,${42 + rr(-3, 3)}%,${80 + rr(-3, 3)}%)`;
     g.fillRect(c * 128 + (r ? 64 : 0) + 3, r * 64 + 3, 122, 58);
   }
   speckle(g, w, h, 1500, 0.12);
@@ -180,7 +180,7 @@ const flowerArtMap = makeTex(128, 160, [0.4, 0.5], (g, w, h) => {
   g.strokeStyle = '#3e8a3a'; g.lineWidth = 3;
   for (const [x, y] of [[44, 60], [74, 52], [62, 92]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y + 50); g.stroke(); g.fillStyle = '#e03a3a'; g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill(); }
 });
-const tilePinkFloorMap = gridTex([0.3, 0.3], 2, '#7a5fc0', '#5a449a', 3);   // purple floor tiles (bath / WC)
+const tilePinkFloorMap = gridTex([0.15, 0.15], 2, '#e8c8d6', '#b597a8', 2);   // purple floor tiles (bath / WC)
 const tileGrayMap = gridTex([0.45, 0.45], 2, '#c9c6bf', '#a9a59c', 3);
 const woodLightMap = woodTex(34, 46, 72, [1.6, 1.6]);
 const ceilMap = woodTex(30, 34, 50, [1.8, 1.8]);   // brown plank ceilings (새 영상)
@@ -203,10 +203,25 @@ export const M = {
   shutter: std('#d9dbdd', 0.6, 0.3),
   glass: new THREE.MeshStandardMaterial({ color: '#b5dbef', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.34,
     depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2 }),
+  stoolGreen: std('#a8dcc4', 0.5),
+  chairPink: std('#d9729e', 0.6), cupWood: std('#c3843c', 0.55), ceilKitchen: std('#d99078', 0.85),
+  livingTrim: std('#ecd98a', 0.6), floorLiving: std('#72c43e', 0.85), ceilLiving: std('#d9a85a', 0.8), tvStand: std('#1d2f78', 0.3, 0.2), toyYellow: std('#f2c531', 0.7), toyCyan: std('#3cc6d4', 0.6),
+  ceilHall: std('#3f80d4', 0.8), toiletNavy: std('#2c3a9a', 0.6),
+  fusumaTeal: std('#169a8c', 0.6), fusumaBlue: std('#3d73d6', 0.6), navyFrame: std('#152a78', 0.5), officeChair: std('#2a58b8', 0.6),
+  bathApron: std('#e9a091', 0.4),
+  chestYellow: std('#ecd858', 0.55),
+  bathDoorPink: std('#eaa2b6', 0.5),
+  entryWood: std('#b9641f', 0.5),
+  vanityPeach: std('#f1b39d', 0.5), washerLid: std('#6d6f72', 0.5), towelGreen: std('#a9d49a', 0.8), lightBar: std('#e7eccd', 0.4),
+  fusumaMint: std('#bfe6cf', 0.85),
+  tvOn: std('#7fc4f0', 0.3, 0, { emissive: '#4f9fe0', emissiveIntensity: 1.0 }), fridgeIn: std('#eef4f6', 0.4, 0, { emissive: '#dfefff', emissiveIntensity: 0.35 }),
+  bathCeil: std('#f2e2ea', 0.8),
+  tubLid: std('#e9dfb8', 0.5),
+  water: new THREE.MeshStandardMaterial({ color: '#a9dcf5', roughness: 0.1, transparent: true, opacity: 0.6, emissive: '#5fb0e0', emissiveIntensity: 0.3 }),
   glassFrosted: new THREE.MeshStandardMaterial({ color: '#e8f1f4', roughness: 0.6, transparent: true, opacity: 0.8, side: THREE.DoubleSide }),
   door: std('#7a4b2c', 0.5),
   doorPanel: std('#6c4126', 0.5),
-  trim: std('#8f6239', 0.6),
+  trim: std('#a8621a', 0.6),
   floorWood: std('#ffffff', 0.55, 0, { map: floorWoodMap }),
   floorKitchen: std('#ffffff', 0.6, 0, { map: floorKitchenMap }),
   tatami: std('#dff0b8', 0.9, 0, { map: tatamiMap }),
@@ -217,7 +232,7 @@ export const M = {
   concrete: std('#ffffff', 0.95, 0, { map: concreteMap }),
   asphalt: std('#ffffff', 0.95, 0, { map: asphaltMap }),
   block: std('#ffffff', 0.9, 0, { map: blockMap }),
-  blockCap: std('#ddd5c0', 0.8),
+  blockCap: std('#d8cd8c', 0.8),
   brick: std('#ffffff', 0.9, 0, { map: brickMap }),
   hedge: std('#ffffff', 1, 0, { map: hedgeMap }),
   fusuma: std('#ffffff', 0.85, 0, { map: fusumaMap }),
@@ -238,7 +253,7 @@ export const M = {
   screen: std('#15181c', 0.15, 0.3),
   steel: std('#c4c9cd', 0.3, 0.85),
   darkMetal: std('#4a4d50', 0.4, 0.7),
-  mirror: std('#d6e2e8', 0.12, 0.55),
+  mirror: std('#c9dbe6', 0.1, 0.0, { emissive: '#a9c3d4', emissiveIntensity: 0.55 }),
   water: new THREE.MeshStandardMaterial({ color: '#7fc0da', roughness: 0.05, transparent: true, opacity: 0.75 }),
   futon: std('#f6f3ec', 0.95),
   quilt: [std('#d9574a', 0.9), std('#5b7fb8', 0.9), std('#e6b84c', 0.9)],
@@ -257,22 +272,22 @@ export const M = {
   red: std('#c8402f', 0.6),
   lamp: std('#fffbea', 0.3, 0, { emissive: '#fff3c4', emissiveIntensity: 0.4 }),
   // ---- room paints & interior colours (from the video) ----
-  pMint: std('#d3e3c8', 0.92), pMint2: std('#cadde4', 0.92), pPink: std('#f1e8cc', 0.92), pToilet: std('#e9b3d6', 0.92),
-  pBlue: std('#cfe3ec', 0.92), pLav: std('#e6e1bb', 0.92), pPeri: std('#d5e4ee', 0.92), pSky: std('#cfe3ec', 0.92),
+  pMint: std('#b4e2c8', 0.92), pMint2: std('#b4e2c8', 0.92), pPink: std('#f3dcd2', 0.92), pToilet: std('#e9b3d6', 0.92),
+  pBlue: std('#a8d4ea', 0.92), pLav: std('#d9cbe8', 0.92), pPeri: std('#a8d4ea', 0.92), pSky: std('#cfe3ec', 0.92),
   pBathTile: std('#ffffff', 0.35, 0, { map: tilePinkMap }), pBathRose: std('#dc98bd', 0.5),
   floorGreen: std('#eef6e2', 0.9, 0, { map: tatamiMap }), floorCrimson: std('#b8644c', 0.6), floorBlue: std('#4a7ab6', 0.9), carpetGreen: std('#7fae86', 0.9),
   floorWoodLight: std('#ffffff', 0.55, 0, { map: woodLightMap }), tilePinkFloor: std('#ffffff', 0.4, 0, { map: tilePinkFloorMap }), tileGray: std('#ffffff', 0.7, 0, { map: tileGrayMap }),
-  carpetBlue: std('#4a7ab6', 0.9), stairBlue: std('#4f81bf', 0.9), accordion: std('#e9a48e', 0.6), dogRoofLine: std('#2552a8', 0.5), flowerRed: std('#d8322b', 0.7), flowerWhite: std('#f6f4ee', 0.7), flowerYellow: std('#f2c631', 0.7), blockJoint: std('#b5ad97', 0.9), postRed: std('#e4572e', 0.4), nameplate: std('#f6f6f2', 0.5), microBeige: std('#e8e2cf', 0.45), microBeige2: std('#dcd5c0', 0.45), dogBrown: std('#c47e3c', 0.85), dogCream: std('#f1e3c8', 0.9), bowlBlue: std('#3f74c9', 0.35), kibble: std('#a8613a', 0.9), brass: std('#c9a44c', 0.35, 0.7), wicker: std('#c9a46a', 0.9), fusumaPaper: std('#f2f2ec', 0.85), hedgeBox: std('#ffffff', 0.95, 0, { map: hedgeMap }), fusumaBand: std('#5fc2aa', 0.8), trimLight: std('#c49a68', 0.6), pull: std('#cfcfca', 0.4, 0.3), handleCut: std('#3a2618', 0.8), cardboard: std('#d8bd8a', 0.85), carGreen: std('#4cb493', 0.35, 0.2), furnBrown: std('#8d5d3d', 0.55), vanityWood: std('#d0844e', 0.55), cream: std('#f2e3a4', 0.6), deskWood: std('#e6cfa2', 0.55), crt: std('#55595e', 0.5),
+  carpetBlue: std('#4a7ab6', 0.9), stairBlue: std('#4f81bf', 0.9), accordion: std('#a8306e', 0.6), dogRoofLine: std('#2552a8', 0.5), flowerRed: std('#d8322b', 0.7), flowerWhite: std('#f6f4ee', 0.7), flowerYellow: std('#f2c631', 0.7), blockJoint: std('#b5ad97', 0.9), postRed: std('#e4572e', 0.4), nameplate: std('#f6f6f2', 0.5), microBeige: std('#bfe2cc', 0.45), microBeige2: std('#a9d4bb', 0.45), dogBrown: std('#f7f6f2', 0.85), dogCream: std('#ffffff', 0.9), bowlBlue: std('#3f74c9', 0.35), kibble: std('#a8613a', 0.9), brass: std('#c9a44c', 0.35, 0.7), wicker: std('#c9a46a', 0.9), fusumaPaper: std('#c4e8e2', 0.85), hedgeBox: std('#ffffff', 0.95, 0, { map: hedgeMap }), fusumaBand: std('#5fc2aa', 0.8), trimLight: std('#c49a68', 0.6), pull: std('#cfcfca', 0.4, 0.3), handleCut: std('#3a2618', 0.8), cardboard: std('#d8bd8a', 0.85), carGreen: std('#4cb493', 0.35, 0.2), furnBrown: std('#8d5d3d', 0.55), vanityWood: std('#d0844e', 0.55), cream: std('#f2e3a4', 0.6), deskWood: std('#e6cfa2', 0.55), crt: std('#55595e', 0.5),
   tileYellow: std('#ffffff', 0.6, 0, { map: tileYellowMap }), tilePurple: std('#ffffff', 0.35, 0, { map: tilePurpleMap }),
-  kCab: std('#f3e6c8', 0.5), kTop: std('#e4e2dc', 0.3), fridge: std('#f3efe4', 0.3, 0.1), tableTop: std('#d9b07a', 0.5),
+  kCab: std('#e6dc98', 0.5), kTop: std('#e4e2dc', 0.3), fridge: std('#f4f5f5', 0.3, 0.1), tableTop: std('#d9b07a', 0.5),
   chairRed: std('#d9594c', 0.6), woodDark2: std('#74482e', 0.6), orange: std('#f2e3a4', 0.55), knobGreen: std('#3aa64a', 0.5),
-  doorIn: std('#8a5634', 0.55), frameDark: std('#3b2a2c', 0.5), post: std('#e6c49c', 0.6), maroon: std('#8a2333', 0.6), laundry: std('#3f8f4a', 0.5),
-  flowerArt: std('#ffffff', 0.6, 0, { map: flowerArtMap }), tokonoma: std('#b8a588', 0.6),
+  doorIn: std('#c27a33', 0.55), frameDark: std('#3b2a2c', 0.5), post: std('#e6c49c', 0.6), maroon: std('#8a2333', 0.6), laundry: std('#3f8f4a', 0.5),
+  flowerArt: std('#ffffff', 0.6, 0, { map: flowerArtMap }), tokonoma: std('#b8701f', 0.6),
   glassTeal: new THREE.MeshStandardMaterial({ color: '#f2efe6', roughness: 0.5, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }),
   tub: std('#f0e4be', 0.35), yellow: std('#e8dcb6', 0.5), washer: std('#f3f3f0', 0.35, 0.1), potGreen: std('#3c6fd0', 0.35),
   louver: std('#ffffff', 0.5, 0.3, { map: louverMap }), gutter: std('#8e1d3f', 0.45, 0.2),
   deck: std('#ffffff', 0.7, 0, { map: deckMap }), blockGray: std('#ffffff', 0.9, 0, { map: blockGrayMap }),
   dogRoof: std('#2f63c9', 0.5), officeBlue: std('#6a7fd6', 0.6), bikeRed: std('#d42a2a', 0.4, 0.3),
-  fishArt: std('#ffffff', 0.6, 0, { map: fishArtMap }), phone: std('#3cae4c', 0.5),
+  fishArt: std('#ffffff', 0.6, 0, { map: fishArtMap }), phone: std('#f2f2ee', 0.5),
   ceilingWood: std('#ffffff', 0.75, 0, { map: ceilMap }),   // plank ceilings (video)
 };

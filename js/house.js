@@ -45,16 +45,18 @@ const KX1 = 2.65;                        // kitchen east wall / wash west wall
 const BX1 = 4.2, EX1 = 6.15;             // wash|bath, bath east
 const TX1 = 4.75;                        // toilet east wall — room ~1.25 m deep as in the video (새 영상 3:30)
 const HX0 = 1.49, HX1 = 3.71;            // hall west (= living east) / hall east (toilet west)
-const LX = -2.86, LZ0 = 0.11, LZ1 = 3.71;// living west, north, south (front)
+const LX = -2.86, LZ0 = 0.11, LZ1 = 3.71;
+const CBX0 = 0.45, KS = LZ0 - 0.46;          // 찬장 recessed in a niche: kitchen south wall runs flush with the cupboard front// living west, north, south (front)
 const NZ = -3.8, WZ = -3.15, SZ = -0.55; // north (안방/부엌), north (wash/bath), wash|hall line
 const TZ1 = 0.34;                        // toilet south
-const GZ = 2.48, GZF = 3.24;             // 마루 step (hall → 현관 tile), front wall with the door
+const GZ = 2.32, GZF = LZ1;   // = STB + 0.08   // 마루 step lines up with the stair-end wall (사용자 요청)             // 현관 widened by the shoe-cabinet depth: front wall flush with the living front (사용자 요청)
+const GZF0 = 3.24;             // 마루 step (hall → 현관 tile), front wall with the door
 // stairs (도면): x 2.71..3.71, bottom winder z 1.24..2.24 entered from the hall (west), straight run north to z 0.38,
 // top winder z -0.62..0.38 turning west onto the 2F hall
 const SX0 = 2.71, SX1 = 3.63, STZ = 0.38, SBZ = 1.24, STB = 2.24, SVZ0 = -0.62;
 // 2F (blueprint 2F drawing; its stair lines up with the 1F stair)
 const F2 = { x0: -1.63, x1: 1.83, z0: -3.0, z1: 2.57, wx1: 3.8, wz0: -0.78 };   // main block + stair wing to the east
-const CH = 2.45;   // room ceiling height above the floor (새 영상: 낮은 나무 천장)
+const CH = 2.7;    // room ceiling height: wall band above the door-head rail as in the 집들이 영상
 const F2C = [F2.x0, F2.x1, F2.z0, F2.z1], F2W = [F2.x1, F2.wx1, F2.wz0, F2.z1];
 
 /* ------------------------------------------------------------------ */
@@ -66,11 +68,11 @@ function buildFloor1(f) {
 
   const paint = makePaint([
     { r: [AX0, AX1, NZ, LZ0], m: M.pMint2 },                    // 안방
-    { r: [AX1, KX1, NZ, SZ], m: M.pPink }, { r: [AX1, HX0, SZ, LZ0], m: M.pPink },   // 부엌 (L)
+    { r: [AX1, KX1, NZ, SZ], m: M.pPink }, { r: [AX1, HX0, SZ, LZ0], m: M.pPink },   // 부엌 (L) + 찬장 niche
     { r: [LX, HX0, LZ0, LZ1], m: M.pMint },                     // 거실
     { r: [KX1, BX1, WZ, SZ], m: M.pLav },                       // 세면실
     { r: [BX1, EX1, WZ, SZ], m: M.pBathTile },                  // 욕실
-    { r: [HX1, TX1, SZ, TZ1], m: M.pBathTile },                 // 화장실: 분홍 타일 (새 영상 3:30)
+    { r: [HX1, TX1, SZ, TZ1], m: M.pLav },                 // 화장실: 분홍 타일 (새 영상 3:30)
     { r: [HX0, HX1, SZ, GZF], m: M.pBlue },                     // 복도 · 현관
   ]);
 
@@ -79,13 +81,14 @@ function buildFloor1(f) {
     .forEach(([a, b, c, d]) => S.add(block(a, b, 0, FL1 - 0.04, c, d, M.foundation)));
   S.add(block(HX0, HX1, 0, 0.21, GZ, GZF, M.foundation));
   const fl = (x0, x1, z0, z1, mat, y = FL1) => S.add(block(x0, x1, y - 0.04, y, z0, z1, mat, { cast: false }));
-  fl(AX0, AX1, NZ, LZ0, M.carpetGreen);                                                // 안방 green floor (새 영상 2:09)
+  fl(AX0, AX1, NZ, LZ0, M.floorLiving);                                                // 안방 green floor (새 영상 2:09)
   fl(AX1, KX1, NZ, SZ, M.floorCrimson); fl(AX1, HX0, SZ, LZ0, M.floorCrimson);
-  fl(LX, HX0, LZ0, LZ1, M.floorGreen);
+  fl(LX, HX0, LZ0, LZ1, M.floorLiving);
   fl(KX1, BX1, WZ, SZ, M.floorBlue); fl(BX1, EX1, WZ, SZ, M.tilePinkFloor);
-  fl(HX1, TX1, SZ, TZ1, M.tilePinkFloor);
+  fl(HX1, TX1, SZ, TZ1, M.toiletNavy);
   fl(HX0, HX1, SZ, GZ, M.floorBlue);
-  fl(HX0, HX1, GZ, GZF, M.tileGray, 0.25);                                          // 현관 tile (lower)
+  fl(HX0, HX1, GZ, GZF, M.tileGray, 0.25);
+  S.add(block(HX0 - 0.05, HX0 + 0.05, 0.2, FL1 + 0.02, GZ, GZF - 0.08, M.pBlue), block(HX1 - 0.08, HX1 + 0.08, 0.2, FL1 + 0.02, GZ, GZF, M.pBlue));   // 현관 side walls run down to the tile (no gap under the walls)                                          // 현관 tile (lower)
 
   // exterior walls (traced outline) ---------------------------------------
   const Y0 = FL1 - 0.04;
@@ -95,42 +98,41 @@ function buildFloor1(f) {
     { off: 5.4, w: 1.65, sill: 1.05, h: 0.68, kind: 'window', panes: 2, frameMat: M.frame },   // 싱크대 위 가로로 긴 창 (새 영상 1:42)
   ]);
   ext([KX1, NZ], [KX1, WZ], 1);
-  ext([KX1, WZ], [EX1, WZ], -1, [
-    { off: 2.2, w: 1.0, sill: 1.5, h: 0.65, kind: 'window', frosted: true },          // 욕조 위 창 (1:43)
-  ]);
-  ext([EX1, WZ], [EX1, SZ], 1);
+  ext([KX1, WZ], [EX1, WZ], -1);
+  ext([EX1, WZ], [EX1, SZ], 1, [{ off: 0.35, w: 0.9, sill: 1.35, h: 0.6, kind: 'window' }]);   // 욕실 창: east wall above the tub end (집들이 영상 3:03)
   ext([EX1, SZ], [TX1, SZ], 1);
   ext([TX1, SZ], [TX1, TZ1], 1, [{ off: 0.1, w: 0.69, sill: 1.62, h: 0.46, kind: 'window', panes: 1, frosted: true }]);   // 화장실 창: 변기 위 넓은 창 (새 영상 3:33)
   ext([TX1, TZ1], [HX1, TZ1], 1);
   ext([HX1, TZ1], [HX1, GZF], 1, [{ off: 0.9, w: 0.7, sill: 1.8, h: 0.6, kind: 'window' }]);               // 계단 창
   ext([HX1, GZF], [HX0, GZF], 1, [
-    { off: 0.5, w: 1.6, sill: 0.04, h: 2.55, kind: 'entry2', door: 1.0, transom: 0.4, sideRows: 8, frameMat: M.frameDark },   // 현관 (나무문 + 격자 유리 + 채광창)
+    { off: 0.6, w: 1.6, sill: 0.04, h: 2.55, kind: 'entry2', door: 1.0, transom: 0.4, sideRows: 8, frameMat: M.entryWood },   // 현관 (나무문 + 격자 유리 + 채광창)
   ], 0.21);
-  ext([HX0, GZF], [HX0, LZ1], 1);
-  ext([HX0, LZ1], [LX, LZ1], 1, [{ off: 1.33, w: 1.7, sill: 0.1, h: 2.25, kind: 'slide', tbar: 1.85, shutter: -1, shutterW: 0.55 }]); // 거실 큰 창 + 루버 (도면 남쪽 창 / SketchUp 9:00)
-  ext([LX, LZ1], [LX, LZ0], -1, [{ off: 0.9, w: 1.7, sill: 0.85, h: 1.05, kind: 'window', bay: 0.12 }]);   // 거실 서쪽 창: 흰 테두리 (새 영상 2:36)       // 거실 서쪽 돌출창 + 화단 (SketchUp 10:30)
+  ext([HX0, LZ1], [LX, LZ1], 1, [{ off: 1.33, w: 1.7, sill: 0.1, h: 2.05, kind: 'slide', tbar: 1.65, shutter: -1, shutterW: 0.55 }]); // 거실 큰 창 + 루버 (도면 남쪽 창 / SketchUp 9:00)
+  ext([LX, LZ1], [LX, LZ0], -1, [{ off: 0.9, w: 1.7, sill: 0.85, h: 1.05, kind: 'window', bay: 0.12, liningMat: M.livingTrim }]);   // 거실 서쪽 창: 흰 테두리 (새 영상 2:36)       // 거실 서쪽 돌출창 + 화단 (SketchUp 10:30)
   ext([LX, LZ0], [AX0, LZ0], 1);                                                                                  // 안방 남쪽 (개집 쪽, 창 없음)
-  ext([AX0, LZ0], [AX0, NZ], -1, [{ off: 0.85, w: 1.7, sill: 0.08, h: 2.3, kind: 'slide', panes: 2, tbar: 1.85, shutter: -1, shutterW: 0.45 }]);   // 2짝 유리 미닫이 + 채광창 2칸 (새 영상 2:12)  // 안방 서쪽 큰 유리문 (도면 서쪽 창)
+  ext([AX0, LZ0], [AX0, NZ], -1, [{ off: 0.85, w: 1.7, sill: 0.08, h: 2.07, kind: 'slide', panes: 2, tbar: 1.65, shutter: -1, shutterW: 0.45 }]);   // 2짝 유리 미닫이 + 채광창 2칸 (새 영상 2:12)  // 안방 서쪽 큰 유리문 (도면 서쪽 창)
 
   // interior partitions ----------------------------------------------------
   const inn = (a, b, ops = []) =>
     wall({ group: S, opGroup: O, a, b, y0: FL1, h: W1 - FL1, t: 0.1, mat: M.wallIn, openings: ops, paint });
   const cas = (off, w, h = 2.15, x = {}) => ({ off, w, sill: 0, h: Math.max(h, 2.15), kind: 'casing', ...x });
-  inn([AX1, NZ], [AX1, LZ0], [{ off: 0.82, w: 1.6, sill: 0, h: 2.0, kind: 'shoji' }]);     // 안방 | 부엌 : 갈색 격자 유리 미닫이 2짝 (새 영상 1:54 / 2:27)
+  inn([AX1, NZ], [AX1, LZ0], [{ off: 0.72, w: 1.85, sill: 0, h: 2.13, kind: 'shoji' }]);   // bigger, up to the head rail (사용자 요청)     // 안방 | 부엌 : 갈색 격자 유리 미닫이 2짝 (새 영상 1:54 / 2:27)
   inn([LX, LZ0], [AX1, LZ0]);                                                              // 거실 | 안방 (빠져 있던 벽)
-  inn([AX1, LZ0], [HX0, LZ0], [{ off: 0.85, w: 1.65, sill: 0, h: 2.15, kind: 'accordion', mat: M.accordion, open: true }]);  // 부엌 | 거실 : 분홍 접이문 (도면 지그재그)
+  // 부엌 | 거실: one wall on the living boundary, 1 m doorway, accordion hung on the living side, folded to the west (집들이 영상 0:57)
+  inn([AX1, LZ0], [HX0, LZ0], [{ off: 0.85, w: 1.0, sill: 0, h: 2.15, kind: 'accordion', mat: M.accordion, open: true, face: 1, foldLeft: true }]);
   inn([HX0, SZ], [HX0, LZ0]);                                                              // 부엌 | 복도
-  inn([HX0, SZ], [KX1, SZ], [cas(0.12, 0.85, 2.15, { leaf: 1.35, glass: 'frosted' })]);   // 부엌 → 복도 : 격자 불투명 유리문 — 부엌에서 보면 손잡이 왼쪽 (새 영상 3:03)
-  inn([HX0, LZ0], [HX0, GZF], [{ off: 0.25, w: 1.4, sill: 0, h: 2.0, kind: 'fusuma' }]);           // 거실 | 복도 : 후스마 2짝 (닫힘, 새 영상 0:51) // 거실 → 복도 나무 미닫이
+  inn([HX0, SZ], [KX1, SZ], [cas(0.12, 0.85, 2.15, { leaf: -1.35, glass: 'frosted', hingeRight: true })]);   // 부엌 ↔ 복도 유리문: 복도에서 보면 손잡이 왼쪽, 경첩 오른쪽, 부엌 안쪽으로 열림 (사용자 지정)
+  inn([HX0, LZ0], [HX0, GZF], [{ off: 0.4, w: 0.85, sill: 0, h: 2.0, kind: 'fusuma', single: true }]);   // 거실 ↔ 복도: 남색 테두리 미닫이 1짝 (집들이 영상 0:27)           // 거실 | 복도 : 후스마 2짝 (닫힘, 새 영상 0:51) // 거실 → 복도 나무 미닫이
   inn([KX1, WZ], [KX1, SZ]);                                                               // 부엌 | 세면실 (도면: 문 없음)
+  inn([KX1, SZ], [HX1, SZ], [cas(0.12, 0.85, 2.05)]);                                         // 세면실 입구: 주황 문틀 (집들이 영상 2:45)
   inn([HX1, SZ], [TX1, SZ]);                                                               // 화장실 north (세면실 opens straight onto the hall, 도면)
-  inn([BX1, WZ], [BX1, SZ], [cas(1.63, 0.8, 2.1, { leaf: -1.2, glass: 'frosted', leafMat: M.frame, hingeRight: true })]);  // 세면실 → 욕실 불투명 유리문
+  inn([BX1, WZ], [BX1, SZ], [cas(1.75, 0.8, 2.1, { leaf: -1.2, glass: 'frosted', leafMat: M.bathDoorPink, hingeRight: true, oneRail: true })]);  // 세면실 → 욕실 불투명 유리문
   inn([BX1, SZ], [EX1, SZ]);
-  inn([HX1, SZ], [HX1, TZ1], [cas(0.08, 0.72, 2.15, { leaf: -1.35 })]);   // 화장실 문: 복도 쪽으로 열림 (새 영상 3:33)                    // 화장실 주황 문 (복도 끝)
+  inn([HX1, SZ], [HX1, TZ1], [cas(0.08, 0.72, 2.15, { leaf: 1.35, hingeRight: true })]);   // 복도에서 보면 손잡이 왼쪽, 경첩 오른쪽, 복도 쪽으로 당겨 열림 (사용자 지정)   // 화장실 문: 복도 쪽으로 열림 (새 영상 3:33)                    // 화장실 주황 문 (복도 끝)
 
   // flat wood-plank ceilings at room height (stair opening left open)
   for (const [a, b, c, e] of [[AX0, AX1, NZ, LZ0], [AX1, KX1, NZ, SZ], [AX1, HX0, SZ, LZ0], [LX, HX0, LZ0, LZ1], [KX1, BX1, WZ, SZ], [BX1, EX1, WZ, SZ],
-    [HX1, TX1, SZ, TZ1], [HX0, SX0, SZ, GZF], [SX0, HX1, STB, GZF]]) S.add(block(a, b, FL1 + CH, FL1 + CH + 0.03, c, e, M.ceilingWood, { cast: false, name: 'Ceiling1' }));
+    [HX1, TX1, SZ, TZ1], [HX0, SX0, SZ, GZF], [SX0, HX1, STB, GZF]]) S.add(block(a, b, FL1 + CH, FL1 + CH + 0.03, c, e, (a === AX1 || a === CBX0) && e <= LZ0 && c >= NZ && b <= KX1 && !(a === AX1 && b === CBX0) ? M.ceilKitchen : ((a === LX && c === LZ0) || (a === AX0 && b === AX1)) ? M.ceilLiving : (a === HX0 || a === SX0) ? M.ceilHall : (a === KX1 && b === BX1) || (a === HX1 && b === TX1) ? M.pLav : (a === BX1 && b === EX1) ? M.bathCeil : M.ceilingWood, { cast: false, receive: false, name: 'Ceiling1' }));
   // genkan step + stairs (east side of the hall, rising to the back)
   S.add(block(HX0 + 0.05, HX1 - 0.05, 0.25, FL1, GZ - 0.03, GZ + 0.03, M.woodDark));       // 마루 step edge
   const NR = 13, rise = (FL2 - FL1) / NR, sw = SX1 - SX0, run = (SBZ - STZ) / 5;
@@ -149,40 +151,58 @@ function buildFloor1(f) {
   // enclosed stairwell (새 영상 0:48 / 3:45): side wall up to the ceiling, header over the winder entry,
   // and lining panels from the 1F ceiling up to the 2F floor all round the opening, soffit under the top winder
   const SW = M.pBlue, yC = FL1 + CH, ySoff = FL1 + 9 * rise - 0.2;
-  S.add(block(SX0 - 0.05, SX0, FL1, yC, STZ, SBZ, SW));                                      // side wall (straight run)
-  S.add(block(SX0 - 0.05, SX0, FL1 + 2.1, yC, SBZ, STB, SW));                                 // header over the bottom-winder entry
-  S.add(block(SX0 - 0.05, SX0, yC, FL2 - 0.02, STZ, STB, SW));                                // lining: west, above the ceiling
+  // hall side of the straight run: knee wall following the stair line, yellow cap, open above (집들이 영상 0:21 / 3:42)
+  { const NS = 24, yA = FL1 + 4 * rise + 0.12, yB = FL1 + 9 * rise + 0.12;   // knee wall follows the stair line in fine slices (no see-through gaps under the cap)
+    for (let i = 0; i < NS; i++) { const za = SBZ - (i + 1) * (SBZ - STZ) / NS, zb = SBZ - i * (SBZ - STZ) / NS, yt = yA + (yB - yA) * (i + 1) / NS; S.add(block(SX0 - 0.05, SX0, FL1, yt, za, zb, SW)); } }
+  S.add(beam([SX0 - 0.025, FL1 + 4 * rise + 0.12, SBZ], [SX0 - 0.025, FL1 + 9 * rise + 0.12, STZ], 0.09, 0.08, M.livingTrim));
+  S.add(block(SX0 - 0.07, SX0 + 0.02, FL1, FL1 + 4 * rise + 0.16, SBZ - 0.05, SBZ + 0.03, M.livingTrim));   // yellow newel edge at the foot
+  S.add(block(SX0 - 0.05, SX0 + 0.006, yC, FL2 - 0.02, STZ, STB, SW));                                // lining: west, above the ceiling
   S.add(block(SX0 - 0.05, SX0, ySoff - 0.03, FL2 - 0.3, SVZ0, STZ, SW));                      // lining under the 2F arrival edge
-  S.add(block(SX0, SX1 + 0.08, yC, FL2 - 0.02, STB, STB + 0.05, SW));                         // lining: south
-  S.add(block(SX0, SX1 + 0.08, yC, FL2 - 0.02, SVZ0 - 0.05, SVZ0, SW));                       // lining: north
+  S.add(block(SX0, SX1 + 0.08, yC, FL2 - 0.02, STB - 0.006, STB + 0.05, SW));                         // lining: south
+  S.add(block(SX0, SX1 + 0.08, yC, FL2 - 0.02, SVZ0 - 0.05, SVZ0 + 0.006, SW));                       // lining: north
   S.add(block(SX1 - 0.012, SX1 + 0.08, W1 - 0.05, FL2, SVZ0 + 0.01, STB - 0.01, SW));          // lining: east (1F wall top → 2F), proud of the wall face
   S.add(block(SX0, SX1, ySoff - 0.03, ySoff, SVZ0, STZ, SW));                                 // soffit under the top winder
   S.add(beam([SX1 - 0.04, FL1 + 3 * rise + 0.85, SBZ], [SX1 - 0.04, FL1 + 8 * rise + 0.85, STZ], 0.04, 0.04, M.post));   // handrail on the east wall
 
   // ---------- 거실 ----------
-  shinkabe(I, LX, HX0, LZ0, LZ1, FL1, FL1 + CH, [[-2.0, LZ1 - 0.06], [0.6, LZ1 - 0.06]]);
-  table(I, -0.65, 1.9, 1.3, 0.9, 0.36, FL1, M.woodDark2);                                 // dark low table (도면 거실 탁자 / 새 영상 0:57)
+  mould(I, [[LX, LZ0], [HX0, LZ0], [HX0, LZ1], [LX, LZ1]], FL1, FL1 + CH, [[-2.0, LZ1 - 0.06], [0.6, LZ1 - 0.06]], M.livingTrim);   // yellow posts / rails (사용자 참고 컷)
+  table(I, -0.65, 1.9, 1.3, 0.9, 0.36, FL1, M.cupWood);                                 // dark low table (도면 거실 탁자 / 새 영상 0:57)
   const tv = group('TV'); tv.position.set(LX + 0.5, FL1, LZ1 - 0.5); tv.rotation.y = Math.PI * 0.75;   // TV angled in the SW corner (도면 대각선 / 0:50)
-  tv.add(block(-0.38, 0.38, 0, 0.4, -0.2, 0.2, M.black), block(-0.34, 0.34, 0.05, 0.08, -0.18, 0.18, M.glass), block(-0.3, 0.3, 0.4, 0.85, -0.25, 0.2, M.crt), block(-0.24, 0.24, 0.47, 0.8, 0.2, 0.21, M.screen)); fixed(I).add(tv);   // CRT TV on a black glass stand
+  tv.add(block(-0.38, 0.38, 0, 0.03, -0.2, 0.2, M.tvStand), block(-0.38, 0.38, 0.42, 0.45, -0.2, 0.2, M.tvStand), block(-0.37, 0.37, 0.03, 0.42, -0.19, 0.19, M.glass));   // flat TV on a dark-blue glass stand (사용자 참고 컷)
+  for (const x of [-0.37, 0.37]) tv.add(block(x - 0.012, x + 0.012, 0.03, 0.42, -0.2, 0.2, M.tvStand));
+  tv.add(block(-0.06, 0.06, 0.45, 0.48, -0.08, 0.04, M.black), block(-0.02, 0.02, 0.48, 0.55, -0.03, 0.0, M.black), block(-0.38, 0.38, 0.55, 0.98, -0.04, 0.0, M.black), block(-0.35, 0.35, 0.58, 0.95, 0.0, 0.003, M.screen));
+  { const on = block(-0.35, 0.35, 0.58, 0.95, 0.003, 0.006, M.tvOn); on.visible = false; tv.add(on); tv.userData.door = { kind: 'vis', isOpen: false, target: on }; }   // click: TV on / off
+  fixed(I).add(tv);   // CRT TV on a black glass stand
   // glass-front sideboard on the east wall with books, plant and photo frame (도면 / 새 영상 1:27)
   { const x0 = HX0 - 0.45, z0 = 1.85, z1 = 3.4, y1 = FL1 + 0.8;
-    I.add(block(x0, HX0 - 0.06, FL1, y1, z0, z1, M.woodDark2));
-    for (let z = z0 + 0.06; z < z1 - 0.1; z += (z1 - z0 - 0.06) / 3) I.add(block(x0 - 0.012, x0, FL1 + 0.08, y1 - 0.06, z, z + (z1 - z0 - 0.06) / 3 - 0.05, M.glass, { cast: false }));
+    I.add(block(x0, HX0 - 0.06, FL1, y1, z0, z1, M.cupWood));
+    for (let k = 0; k < 3; k++) { const za = z0 + 0.04 + k * (z1 - z0 - 0.08) / 3; door2(I, 'x-', za, za + (z1 - z0 - 0.08) / 3 - 0.01, FL1 + 0.08, y1 - 0.06, x0, k === 2, M.glass, M.red, null); }   // glass doors, click to open
     for (let z = z0 + 0.12; z < z1 - 0.2; z += 0.09) I.add(block(x0 + 0.05, x0 + 0.3, FL1 + 0.1, FL1 + 0.1 + rr(0.24, 0.3), z, z + 0.06, [M.white, M.cream, M.officeBlue][Math.floor(rr(0, 3))]));
     I.add(cyl(HX0 - 0.25, y1, 3.15, 0.08, 0.14, M.white, 6)); I.add(sphere(HX0 - 0.25, y1 + 0.3, 3.15, 0.17, M.leaf[1]));
     I.add(block(HX0 - 0.4, HX0 - 0.1, y1, y1 + 0.14, 2.7, 2.95, M.white)); }
   I.add(cyl(LX + 0.14, FL1 + 0.85, 2.0, 0.07, 0.14, M.white, 10), sphere(LX + 0.14, FL1 + 1.17, 2.0, 0.17, M.leaf[1]));
+  { const T = fixed(I), x = LX + 0.45, z = LZ0 + 0.55, a = 0.2, b = 0.15, h = 0.3;   // yellow toy box (open top) with cyan triangles
+    T.add(block(x - a, x + a, FL1, FL1 + 0.02, z - b, z + b, M.toyYellow));
+    T.add(block(x - a, x + a, FL1, FL1 + h, z - b, z - b + 0.01, M.toyYellow), block(x - a, x + a, FL1, FL1 + h, z + b - 0.01, z + b, M.toyYellow), block(x - a, x - a + 0.01, FL1, FL1 + h, z - b, z + b, M.toyYellow), block(x + a - 0.01, x + a, FL1, FL1 + h, z - b, z + b, M.toyYellow));
+    for (const [dx, dy] of [[-0.12, 0.2], [0.1, 0.07], [0.13, 0.24]]) T.add(block(x + dx - 0.04, x + dx + 0.04, FL1 + dy - 0.04, FL1 + dy + 0.04, z + b, z + b + 0.004, M.toyCyan)); }
+  { const px = HX0 - 0.06, py = FL1 + 1.45, pz = 2.6;                                         // framed fish picture above the sideboard
+    I.add(block(px - 0.03, px, py - 0.32, py + 0.32, pz - 0.26, pz + 0.26, M.cupWood), block(px - 0.035, px - 0.03, py - 0.28, py + 0.28, pz - 0.22, pz + 0.22, M.officeBlue));
+    for (const dy of [0.12, -0.12]) { const f = sphere(px - 0.04, py + dy, pz, 0.12, M.toyYellow); f.scale.set(0.05, 0.4, 1); I.add(f); } }
+  { const cx = HX0 - 0.06, cy = FL1 + 2.31, cz = 0.95;                                        // red square clock above the hall door
+    I.add(block(cx - 0.03, cx, cy - 0.12, cy + 0.12, cz - 0.16, cz + 0.16, M.red), block(cx - 0.035, cx - 0.03, cy - 0.1, cy + 0.1, cz - 0.13, cz + 0.13, M.white));
+    I.add(block(cx - 0.04, cx - 0.035, cy - 0.004, cy + 0.07, cz - 0.004, cz + 0.004, M.black), block(cx - 0.04, cx - 0.035, cy - 0.004, cy + 0.004, cz - 0.09, cz, M.black)); }
 
   // ---------- 안방 ----------
-  shinkabe(I, AX0, AX1, NZ, LZ0, FL1, FL1 + CH, [[-4.25, NZ + 0.06]]);
+  mould(I, [[AX0, NZ], [AX1, NZ], [AX1, LZ0], [AX0, LZ0]], FL1, FL1 + CH, [[-4.25, NZ + 0.06]], M.livingTrim);   // yellow posts / rails (사용자 참고 컷 안방)
   I.add(block(AX0 + 0.06, -4.32, FL1, FL1 + 0.14, NZ + 0.08, NZ + 0.82, M.tokonoma));        // tokonoma (NW)
-  I.add(block(-5.45, -5.0, FL1 + 0.75, FL1 + 2.15, NZ + 0.08, NZ + 0.1, M.frameDark), block(-5.39, -5.06, FL1 + 0.85, FL1 + 2.05, NZ + 0.1, NZ + 0.11, M.white));   // scroll 色即是空 (새 영상 2:15)
-  for (let k = 0; k < 4; k++) I.add(block(-5.27, -5.18, FL1 + 1.85 - k * 0.3, FL1 + 1.65 - k * 0.3 + 0.0, NZ + 0.111, NZ + 0.115, M.black, { cast: false }));
-  I.add(block(-4.2, AX1 - 0.07, FL1, FL1 + CH, NZ + 0.08, NZ + 0.8, M.fusumaPaper));           // 이불장 (도면 '이불')
-  fusumaFace(I, 'z', NZ + 0.8, 1, -4.2, AX1 - 0.07, FL1, FL1 + 2.1, 2);                           // 벽장 후스마 2짝 (흰 바탕 + 청록 띠 + 둥근 손잡이)
-  I.add(block(-4.2, AX1 - 0.07, FL1 + 2.1, FL1 + 2.16, NZ + 0.08, NZ + 0.82, M.trim));             // kamoi at the nageshi line
-  fusumaFace(I, 'z', NZ + 0.8, 1, -4.2, AX1 - 0.07, FL1 + 2.16, FL1 + CH - 0.06, 2);
-  I.add(block(-4.32, -4.22, FL1, FL1 + CH, NZ + 0.08, NZ + 0.82, M.wallIn), block(-4.32, -4.2, FL1, FL1 + CH, NZ + 0.78, NZ + 0.84, M.post));   // tokonoma side wall + post
+  I.add(block(AX0 + 0.06, -4.32, FL1 + 2.19, FL1 + CH, NZ + 0.7, NZ + 0.82, M.pMint2), block(AX0 + 0.06, -4.32, FL1 + 2.13, FL1 + 2.19, NZ + 0.7, NZ + 0.84, M.livingTrim));   // same height as the closet head rail   // tokonoma head (집들이 영상 2:03)
+  // 이불장: open interior behind the sliding fusuma (shelf + folded futons)
+  I.add(block(-4.2, AX1 - 0.07, FL1 + 0.82, FL1 + 0.86, NZ + 0.08, NZ + 0.76, M.woodLight));
+  for (let k = 0; k < 4; k++) I.add(block(-3.7, -2.6, FL1 + 0.86 + k * 0.13, FL1 + 0.98 + k * 0.13, NZ + 0.15, NZ + 0.7, M.quilt[k % M.quilt.length]));
+  fusumaFace(I, 'z', NZ + 0.76, 1, -4.2, AX1 - 0.07, FL1, FL1 + 2.13, 2, M.fusumaTeal, true, M.fusumaMint);   // 집들이 영상 1:54: floor → rail, mint paper                           // 벽장 후스마 2짝 (흰 바탕 + 청록 띠 + 둥근 손잡이)
+  I.add(block(-4.2, AX1 - 0.07, FL1 + 2.13, FL1 + 2.19, NZ + 0.08, NZ + 0.8, M.livingTrim));       // yellow head rail
+  I.add(block(-4.2, AX1 - 0.07, FL1 + 2.19, FL1 + CH, NZ + 0.08, NZ + 0.8, M.pMint2));                     // plain wall above (no upper fusuma in the video)
+  I.add(block(-4.32, -4.22, FL1, FL1 + CH, NZ + 0.08, NZ + 0.82, M.pMint2), block(-4.32, -4.2, FL1, FL1 + CH, NZ + 0.78, NZ + 0.84, M.livingTrim));   // tokonoma side wall + post
   // south wall, east → west (새 영상 2:09 / 2:24 / 2:54): wardrobe | tall chest | cream chest | white vanity to the corner
   { const zf = LZ0 - 0.05, W0 = AX1 - 0.06;
     const wx0 = W0 - 1.0, wz = zf - 0.6;                                   // wardrobe: 2 doors over 2 drawers, box on top
@@ -191,11 +211,10 @@ function buildFloor1(f) {
     for (const y of [0.15, 0.42]) for (const x of [wx0 + 0.25, W0 - 0.25]) I.add(sphere(x, FL1 + y, wz - 0.01, 0.02, M.steel, 1));
     I.add(block(wx0 + 0.1, W0 - 0.15, FL1 + 2.0, FL1 + 2.3, wz + 0.05, zf - 0.05, M.cardboard));
     const cx0 = wx0 - 0.85;                                                  // tall chest: 6 rows, top row split
-    chest(I, cx0, wx0, zf - 0.45, zf, FL1, 1.5, 'z-', M.furnBrown);
-    I.add(block(cx0 + 0.15, wx0 - 0.15, FL1 + 1.5, FL1 + 1.72, zf - 0.38, zf - 0.08, M.white));   // printer
+    chest(I, cx0, wx0, zf - 0.45, zf, FL1, 1.75, 'z-', M.furnBrown);                       // tall brown chest (집들이 영상 1:45)
     const kx0 = cx0 - 0.7;                                                   // cream chest + folded laundry
-    chest(I, kx0, cx0, zf - 0.42, zf, FL1, 0.85, 'z-', M.orange);
-    I.add(block(kx0 + 0.15, cx0 - 0.2, FL1 + 0.85, FL1 + 1.0, zf - 0.35, zf - 0.12, M.quilt[0]), block(kx0 + 0.15, cx0 - 0.2, FL1 + 1.0, FL1 + 1.08, zf - 0.35, zf - 0.12, M.quilt[1]));
+    chest(I, kx0, cx0, zf - 0.42, zf, FL1, 1.4, 'z-', M.chestYellow);                       // yellow chest, green knobs
+    for (let k = 0; k < 6; k++) for (const x of k === 5 ? [kx0 + 0.17, cx0 - 0.17] : [(kx0 + cx0) / 2]) I.add(sphere(x, FL1 + (k + 0.5) * 1.4 / 6, zf - 0.43, 0.022, M.knobGreen, 1));
     const vx0 = AX0 + 0.06;                                                  // white vanity running to the west wall, arched mirror
     I.add(block(vx0, kx0, FL1, FL1 + 0.72, zf - 0.45, zf, M.white));
     I.add(block(vx0 + 0.2, vx0 + 0.6, FL1 + 0.1, FL1 + 0.5, zf - 0.46, zf - 0.45, M.cabinet));
@@ -205,20 +224,20 @@ function buildFloor1(f) {
     I.add(cyl(mc - 0.18, FL1 + 0.72, zf - 0.2, 0.025, 0.14, M.knobGreen, 8), cyl(mc - 0.1, FL1 + 0.72, zf - 0.22, 0.03, 0.09, M.yellow, 8)); }
 
   // ---------- 부엌 ----------
-  shinkabe(I, AX1, KX1, NZ, SZ, FL1, FL1 + CH);
+  // 부엌: plain walls, no posts / rails / cornice (사용자 참고 컷 2:14)
   // tall two-door fridge (freezer on top), box + cabinet above it (새 영상 1:54)
   { const f0 = AX1 + 0.12, f1 = AX1 + 0.82, fz = NZ + 0.8;
     I.add(block(f0, f1, FL1, FL1 + 1.82, NZ + 0.1, fz, M.fridge));
-    I.add(block(f0, f1, FL1 + 1.3, FL1 + 1.32, fz, fz + 0.005, M.steel));
-    I.add(block(f1 - 0.07, f1 - 0.05, FL1 + 0.75, FL1 + 1.2, fz, fz + 0.035, M.steel), block(f1 - 0.07, f1 - 0.05, FL1 + 1.4, FL1 + 1.7, fz, fz + 0.035, M.steel));
+    door2(I, 'z+', f0, f1, FL1 + 1.32, FL1 + 1.82, fz, false, M.fridge, M.steel, M.fridgeIn);   // freezer door
+    door2(I, 'z+', f0, f1, FL1 + 0.02, FL1 + 1.3, fz, false, M.fridge, M.steel, M.fridgeIn);    // fridge door
+    for (const y of [0.45, 0.85, 1.55]) I.add(block(f0 + 0.03, f1 - 0.03, FL1 + y, FL1 + y + 0.01, fz - 0.4, fz + 0.002, M.glass));   // shelves inside
     I.add(block(f0 + 0.05, f1 - 0.1, FL1 + 1.82, FL1 + 2.1, NZ + 0.2, NZ + 0.65, M.cardboard));
     I.add(block(f0, f1, FL1 + 2.12, FL1 + CH - 0.02, NZ + 0.08, NZ + 0.5, M.kCab)); }
   I.add(block(AX1 + 0.92, KX1 - 0.06, FL1, FL1 + 0.82, NZ + 0.08, NZ + 0.68, M.kCab));
   I.add(block(AX1 + 0.9, KX1 - 0.04, FL1 + 0.82, FL1 + 0.86, NZ + 0.06, NZ + 0.72, M.kTop));
   { const c0 = AX1 + 0.92, c1 = 1.55, nd = Math.round((c1 - c0) / 0.45);       // cabinet doors with red tab handles (새 영상)
     for (let i = 0; i < nd; i++) { const xa = c0 + i * (c1 - c0) / nd, xm = xa + (c1 - c0) / nd / 2;
-      I.add(block(xa - 0.004, xa + 0.004, FL1 + 0.08, FL1 + 0.8, NZ + 0.68, NZ + 0.685, M.woodLight));
-      I.add(block(xm - 0.07, xm - 0.03, FL1 + 0.66, FL1 + 0.74, NZ + 0.68, NZ + 0.695, M.red), block(xm + 0.03, xm + 0.07, FL1 + 0.66, FL1 + 0.74, NZ + 0.68, NZ + 0.695, M.red)); } }
+      door2(I, 'z+', xa + 0.005, xa + (c1 - c0) / nd - 0.005, FL1 + 0.08, FL1 + 0.8, NZ + 0.68, i % 2 === 1, M.kCab, M.red); } }
   I.add(block(-0.5, 0.4, FL1 + 0.861, FL1 + 0.866, NZ + 0.18, NZ + 0.58, M.darkMetal));     // sink (도면)
   I.add(cyl(-0.05, FL1 + 0.86, NZ + 0.15, 0.02, 0.3, M.steel, 8));
   I.add(block(1.55, 2.35, FL1 + 0.861, FL1 + 0.87, NZ + 0.15, NZ + 0.62, M.white));        // white gas stove with black grates + kettle
@@ -226,87 +245,109 @@ function buildFloor1(f) {
   for (const x of [1.75, 2.15]) { I.add(cyl(x, FL1 + 0.87, NZ + 0.38, 0.1, 0.02, M.black, 12)); }
   I.add(sphere(1.75, FL1 + 1.0, NZ + 0.38, 0.1, M.steel)); I.add(cyl(1.75, FL1 + 0.89, NZ + 0.38, 0.08, 0.1, M.steel, 12));
   // dark-wood range hood (trapezoid) and cream upper cabinets with red handles across the north wall
-  { const hz = NZ + 0.08; I.add(block(1.45, 2.42, FL1 + 2.05, FL1 + CH - 0.02, hz, hz + 0.32, M.woodDark2)); I.add(block(1.5, 2.37, FL1 + 1.8, FL1 + 2.05, hz, hz + 0.5, M.woodDark2)); }
+  { const hz = NZ + 0.08; I.add(block(1.45, 2.42, FL1 + 2.05, FL1 + CH - 0.02, hz, hz + 0.32, M.cupWood)); I.add(block(1.5, 2.37, FL1 + 1.8, FL1 + 2.05, hz, hz + 0.5, M.cupWood)); }
   { const u0 = AX1 + 0.92, u1 = 1.42, hz = NZ + 0.08;
     I.add(block(u0, u1, FL1 + 1.82, FL1 + CH - 0.02, hz, hz + 0.34, M.kCab));
     const nd = Math.round((u1 - u0) / 0.42);
     for (let i = 0; i < nd; i++) { const x = u0 + (i + 0.5) * (u1 - u0) / nd;
-      I.add(block(u0 + i * (u1 - u0) / nd - 0.004, u0 + i * (u1 - u0) / nd + 0.004, FL1 + 1.84, FL1 + CH - 0.04, hz + 0.34, hz + 0.345, M.woodLight));
-      I.add(block(x - 0.035, x + 0.035, FL1 + 1.86, FL1 + 1.96, hz + 0.34, hz + 0.355, M.red)); } }
+      door2(I, 'z+', u0 + i * (u1 - u0) / nd + 0.005, u0 + (i + 1) * (u1 - u0) / nd - 0.005, FL1 + 1.84, FL1 + CH - 0.04, hz + 0.34, i % 2 === 1, M.kCab, M.red); } }
   // deep wooden window lining + sill shelf with bowls
   { const wx0 = -0.72, wx1 = 0.93, wy0 = FL1 + 1.0, wy1 = FL1 + 1.78, iz = NZ + 0.08;
     I.add(block(wx0 - 0.06, wx1 + 0.06, wy0 - 0.03, wy0, iz, iz + 0.14, M.woodLight), block(wx0 - 0.06, wx1 + 0.06, wy1, wy1 + 0.03, iz, iz + 0.1, M.woodLight));
     I.add(block(wx0 - 0.06, wx0, wy0, wy1, iz, iz + 0.1, M.woodLight), block(wx1, wx1 + 0.06, wy0, wy1, iz, iz + 0.1, M.woodLight));
     for (let x = wx0 + 0.1; x < wx0 + 0.6; x += 0.13) I.add(cyl(x, wy0, iz + 0.07, 0.05, 0.05, M.white, 10)); }
-  I.add(block(-0.75, 0.65, FL1, FL1 + 0.005, NZ + 0.72, NZ + 1.12, M.chairRed, { cast: false }));
   table(fixed(I), 0.3, -1.85, 1.3, 0.8, 0.72, FL1, M.tableTop, M.tableTop);               // dining table (real size), long side E–W, clear of the counter (새 영상 1:39)
-  chair(I, 0.0, -2.38, 1, FL1, M.chairRed); chair(I, 0.6, -2.38, 1, FL1, M.chairRed);
-  chair(I, 0.0, -1.32, -1, FL1, M.chairRed); chair(I, 0.6, -1.32, -1, FL1, M.chairRed);
-  I.add(block(KX1 - 0.5, KX1 - 0.06, FL1, FL1 + 0.85, -2.5, -1.57, M.woodDark2));               // low cabinet on the east wall (도면) + appliances
-  I.add(block(KX1 - 0.53, KX1 - 0.04, FL1 + 0.85, FL1 + 0.88, -2.53, -1.54, M.woodDark2));   // top overhang
+  // two pink-padded chairs on each long side (사용자 참고 컷 2:14)
+  chair(I, 0.0, -2.38, 1, FL1, M.chairPink); chair(I, 0.6, -2.38, 1, FL1, M.chairPink);
+  chair(I, 0.0, -1.32, -1, FL1, M.chairPink); chair(I, 0.6, -1.32, -1, FL1, M.chairPink);
+  { const cx = KX1 - 0.06, cy = FL1 + 1.95, cz = -2.03;                                        // square red wall clock on the far (east) wall
+    I.add(block(cx - 0.03, cx, cy - 0.15, cy + 0.15, cz - 0.15, cz + 0.15, M.red), block(cx - 0.035, cx - 0.03, cy - 0.12, cy + 0.12, cz - 0.12, cz + 0.12, M.white));
+    I.add(block(cx - 0.04, cx - 0.035, cy - 0.005, cy + 0.08, cz - 0.005, cz + 0.005, M.black), block(cx - 0.04, cx - 0.035, cy - 0.005, cy + 0.005, cz - 0.005, cz + 0.1, M.black)); }
+  I.add(block(AX1 + 0.92, KX1 - 0.06, FL1 + 0.86, FL1 + 0.99, NZ + 0.08, NZ + 0.1, M.white), block(0.99, KX1 - 0.06, FL1 + 0.99, FL1 + 1.82, NZ + 0.08, NZ + 0.1, M.white));   // white tile backsplash
+  I.add(block(KX1 - 0.5, KX1 - 0.06, FL1, FL1 + 0.85, -2.5, -1.57, M.cupWood));               // low cabinet on the east wall (도면) + appliances
+  I.add(block(KX1 - 0.53, KX1 - 0.04, FL1 + 0.85, FL1 + 0.88, -2.53, -1.54, M.cupWood));   // top overhang
   I.add(block(KX1 - 0.48, KX1 - 0.07, FL1, FL1 + 0.06, -2.47, -1.6, M.woodDark));              // recessed plinth
   { const x0 = KX1 - 0.5, z0 = -2.5, z1 = -1.57, dz = (z1 - z0) / 3;
-    for (const [za, zb2] of [[z0 + 0.04, (z0 + z1) / 2 - 0.02], [(z0 + z1) / 2 + 0.02, z1 - 0.04]]) I.add(block(x0 - 0.008, x0, FL1 + 0.12, FL1 + 0.54, za + 0.03, zb2 - 0.03, M.woodDark2));   // raised door panels
-    for (let i = 1; i < 3; i++) I.add(block(x0 - 0.005, x0, FL1 + 0.62, FL1 + 0.83, z0 + i * dz - 0.004, z0 + i * dz + 0.004, M.woodDark));
-    I.add(block(x0 - 0.005, x0, FL1 + 0.615, FL1 + 0.625, z0 + 0.01, z1 - 0.01, M.woodDark), block(x0 - 0.005, x0, FL1 + 0.06, FL1 + 0.6, (z0 + z1) / 2 - 0.004, (z0 + z1) / 2 + 0.004, M.woodDark));
-    for (let i = 0; i < 3; i++) I.add(block(x0 - 0.02, x0, FL1 + 0.72, FL1 + 0.74, z0 + (i + 0.5) * dz - 0.06, z0 + (i + 0.5) * dz + 0.06, M.brass));
-    for (const z of [(z0 + z1) / 2 - 0.06, (z0 + z1) / 2 + 0.04]) I.add(block(x0 - 0.02, x0, FL1 + 0.42, FL1 + 0.54, z, z + 0.02, M.brass)); }
+    for (let i = 0; i < 3; i++) drawer2(I, 'x-', z0 + i * dz, z0 + (i + 1) * dz, FL1 + 0.62, FL1 + 0.84, x0, 0.44, M.cupWood, M.brass);
+    door2(I, 'x-', z0 + 0.01, (z0 + z1) / 2 - 0.005, FL1 + 0.07, FL1 + 0.6, x0, false, M.cupWood, M.brass);
+    door2(I, 'x-', (z0 + z1) / 2 + 0.005, z1 - 0.01, FL1 + 0.07, FL1 + 0.6, x0, true, M.cupWood, M.brass); }
   { const fx = KX1 - 0.47, y = FL1 + 0.85, mz0 = -2.22, mz1 = -1.8;                        // beige microwave: window door + dial panel (faces west)
     I.add(block(fx, KX1 - 0.1, y, y + 0.27, mz0, mz1, M.microBeige));
-    I.add(block(fx - 0.004, fx, y + 0.03, y + 0.24, mz0 + 0.02, mz1 - 0.13, M.microBeige2));
-    I.add(block(fx - 0.006, fx - 0.004, y + 0.06, y + 0.21, mz0 + 0.05, mz1 - 0.16, M.screen));
+    { const D = door2(I, 'x-', mz0 + 0.02, mz1 - 0.13, y + 0.03, y + 0.24, fx, false, M.microBeige2, M.white);   // window door, click to open
+      D.add(block(-0.026, -0.022, 0.06 + y, 0.21 + y, 0.03, mz1 - mz0 - 0.18, M.screen)); }
     I.add(block(fx - 0.004, fx, y + 0.03, y + 0.24, mz1 - 0.12, mz1 - 0.02, M.microBeige));
     for (const yy of [y + 0.19, y + 0.1]) { const d = cyl(fx - 0.012, yy - 0.025, mz1 - 0.07, 0.025, 0.05, M.white, 14); d.rotation.z = Math.PI / 2; d.position.set(fx - 0.006, yy, mz1 - 0.07); I.add(d); }
     I.add(cyl(KX1 - 0.27, y, -2.4, 0.12, 0.17, M.white, 18));                                     // rice cooker: body, dome lid, handle
     const lid = sphere(KX1 - 0.27, y + 0.17, -2.4, 0.12, M.white); lid.scale.y = 0.45; I.add(lid);
     I.add(block(KX1 - 0.29, KX1 - 0.25, y + 0.22, y + 0.25, -2.48, -2.32, M.cabinet)); }
-  I.add(block(0.45, 1.42, FL1, FL1 + 1.95, LZ0 - 0.5, LZ0 - 0.06, M.woodDark2));           // dark glass cupboard on the south wall (도면 / 새 영상 2:00)
+  I.add(block(0.45, 1.42, FL1, FL1 + 2.1, LZ0 - 0.5, LZ0 - 0.06, M.cupWood));           // dark glass cupboard on the south wall (도면 / 새 영상 2:00)
   for (const x of [0.5, 0.95]) I.add(block(x, x + 0.42, FL1 + 1.0, FL1 + 1.88, LZ0 - 0.51, LZ0 - 0.5, M.glass, { cast: false }));
   for (const y of [1.25, 1.55]) I.add(block(0.5, 1.37, FL1 + y, FL1 + y + 0.02, LZ0 - 0.48, LZ0 - 0.1, M.woodDark));
   for (let x = 0.55; x < 1.3; x += 0.16) I.add(block(x, x + 0.1, FL1 + 1.27, FL1 + 1.45, LZ0 - 0.4, LZ0 - 0.3, [M.red, M.yellow, M.white][Math.floor(rr(0, 3))]));
 
   // ---------- 세면실 · 욕실 · 화장실 ----------
-  // 세면실 east wall, north → south: vanity | washer (shelf column above) | bath door (새 영상 3:06 / 3:09, 도면 '세')
-  { const xb = BX1 - 0.07, xf = xb - 0.44, VW = M.vanityWood, v0 = WZ + 0.1, v1 = WZ + 0.92;
-    I.add(block(xf, xb, FL1, FL1 + 0.78, v0, v1, VW));                                        // cabinet, 2 doors
-    I.add(block(xf - 0.004, xf, FL1 + 0.06, FL1 + 0.74, (v0 + v1) / 2 - 0.004, (v0 + v1) / 2 + 0.004, M.woodDark));
-    I.add(block(xf, xb, FL1 + 0.78, FL1 + 0.81, v0, v1, VW));
-    I.add(block(xf + 0.06, xb - 0.08, FL1 + 0.81, FL1 + 0.93, v0 + 0.14, v0 + 0.58, M.white));   // white rectangular vessel basin
-    I.add(block(xf + 0.1, xb - 0.12, FL1 + 0.925, FL1 + 0.931, v0 + 0.18, v0 + 0.54, M.steel));
-    I.add(cyl(xb - 0.05, FL1 + 0.81, v0 + 0.36, 0.018, 0.2, M.steel, 8), block(xb - 0.15, xb - 0.05, FL1 + 0.99, FL1 + 1.01, v0 + 0.34, v0 + 0.38, M.steel));
-    I.add(cyl(xf + 0.2, FL1 + 0.81, v0 + 0.68, 0.03, 0.14, M.yellow, 8), cyl(xf + 0.12, FL1 + 0.81, v0 + 0.75, 0.02, 0.18, M.officeBlue, 8));
-    // mirror unit: orange box from above the counter up to the ceiling, mirror recessed in it (same top as the shelf column)
-    const my0 = FL1 + 1.02, my1 = FL1 + CH - 0.02, xm = xb - 0.3;
-    I.add(block(xm, xb, my1 - 0.04, my1, v0, v1, VW), block(xm, xb, my0, my0 + 0.03, v0, v1, VW));
-    I.add(block(xm, xb, my0, my1, v0, v0 + 0.03, VW), block(xb - 0.02, xb, my0, my1, v0, v1, VW));
-    I.add(block(xm, xm + 0.03, my0, my1, v0, v0 + 0.06, VW), block(xm, xm + 0.03, my0, my0 + 0.08, v0, v1, VW), block(xm, xm + 0.03, my1 - 0.12, my1, v0, v1, VW));
-    I.add(block(xb - 0.06, xb - 0.04, my0 + 0.08, my1 - 0.12, v0 + 0.06, v1 - 0.02, M.mirror));
-    const w0 = v1 + 0.04, w1 = w0 + 0.6, x0 = xb - 0.6;                                         // washer
-    I.add(block(x0, xb, FL1 + 0.04, FL1 + 0.86, w0, w1, M.washer), block(x0 + 0.03, xb - 0.03, FL1, FL1 + 0.04, w0 + 0.03, w1 - 0.03, M.darkMetal));
-    I.add(block(x0 + 0.05, xb - 0.12, FL1 + 0.86, FL1 + 0.865, w0 + 0.05, w1 - 0.05, M.steel));
-    I.add(block(x0 + 0.07, xb - 0.14, FL1 + 0.865, FL1 + 0.87, w0 + 0.07, w1 - 0.07, M.washer));
-    I.add(cyl(x0 + 0.12, FL1 + 0.87, w0 + 0.12, 0.03, 0.015, M.white, 12));
-    const s0 = w0 - 0.02, s1 = w1 + 0.02, sy0 = FL1 + 1.05, sy1 = FL1 + CH - 0.02, sx = xb - 0.32;   // open shelf column
-    I.add(block(sx, xb, sy0, sy1, s0, s0 + 0.02, VW), block(sx, xb, sy0, sy1, s1 - 0.02, s1, VW), block(xb - 0.015, xb, sy0, sy1, s0, s1, VW));
-    for (const y of [sy0, sy0 + 0.45, sy0 + 0.85]) I.add(block(sx, xb, y, y + 0.02, s0, s1, VW));
-    [[M.red, 0.12, 0.26, sy0], [M.officeBlue, 0.32, 0.22, sy0], [M.white, 0.44, 0.24, sy0 + 0.47], [M.knobGreen, 0.2, 0.2, sy0 + 0.47]].forEach(([m, dz, hh, y]) => I.add(block(sx + 0.08, sx + 0.2, y + 0.02, y + 0.02 + hh, s0 + dz - 0.05, s0 + dz + 0.05, m))); }
-    I.add(block(BX1 + 0.08, EX1 - 0.08, FL1, FL1 + 0.55, WZ + 0.08, WZ + 0.9, M.tub));       // tub along the north wall (도면 욕조)
-  for (let k = 0; k < 4; k++) I.add(block(BX1 + 0.1 + k * 0.44, BX1 + 0.52 + k * 0.44, FL1 + 0.55, FL1 + 0.6, WZ + 0.1, WZ + 0.88, M.yellow));
+  // 세면실 (새 영상 3:04–3:14): back (north) wall facing the hall opening = vanity cabinet with a wide mirror and a narrow
+  // shelf column (counter → ceiling) at its right end; washer to the right in the NE corner; bath door on the east wall beside it
+  { const zb = WZ + 0.08, zf = zb + 0.48, VP = M.vanityPeach, c0 = KX1 + 0.04, c1 = KX1 + 0.92;   // 집들이 영상 2:45–2:51
+    I.add(block(c0, c1, FL1 + 0.06, FL1 + 0.8, zb, zf, VP), block(c0 + 0.02, c1 - 0.02, FL1, FL1 + 0.06, zb, zf - 0.04, M.woodDark));   // peach 2-door cabinet
+    door2(I, 'z+', c0 + 0.01, (c0 + c1) / 2 - 0.004, FL1 + 0.08, FL1 + 0.78, zf, false, VP, M.red);
+    door2(I, 'z+', (c0 + c1) / 2 + 0.004, c1 - 0.01, FL1 + 0.08, FL1 + 0.78, zf, true, VP, M.red);
+    I.add(block(c0, c1, FL1 + 0.8, FL1 + 0.85, zb, zf + 0.02, M.kTop));                                        // white counter
+    I.add(block(c0 + 0.12, c1 - 0.2, FL1 + 0.849, FL1 + 0.851, zb + 0.1, zb + 0.4, M.steel));                  // inset basin
+    I.add(cyl(c0 + 0.38, FL1 + 0.85, zb + 0.05, 0.015, 0.2, M.steel, 8), block(c0 + 0.36, c0 + 0.4, FL1 + 1.02, FL1 + 1.04, zb + 0.05, zb + 0.14, M.steel));
+    I.add(block(c0, c1, FL1 + 0.85, FL1 + 1.85, zb, zb + 0.015, M.mirror), block(c0, c1, FL1 + 1.85, FL1 + 1.92, zb, zb + 0.04, M.lightBar));   // wide mirror + light
+    const w0 = c1 + 0.03, w1 = BX1 - 0.07, wz1 = WZ + 1.75 - 0.06, wz0 = wz1 - 0.78;   // washer stands directly left of the bath door (사용자 지정); tall peach cabinet stays in the corner
+    I.add(block(w0, w1, FL1 + 0.95, FL1 + 1.92, zb, zb + 0.32, VP), block(w0 + 0.03, w1 - 0.03, FL1 + 0.95, FL1 + 1.08, zb + 0.02, zb + 0.321, M.darkMetal));
+    door2(I, 'z+', w0 + 0.01, w1 - 0.01, FL1 + 1.1, FL1 + 1.9, zb + 0.32, false, VP, M.red);
+    I.add(block(w0, w1, FL1 + 0.04, FL1 + 0.92, wz0, wz1, M.washer), block(w0 + 0.03, w1 - 0.03, FL1, FL1 + 0.04, wz0 + 0.03, wz1 - 0.03, M.darkMetal));   // washer, grey lid
+    // orientation as in the video: grey lid over the west half, raised control strip with the dial along the east (bath-wall) side, hand notch on the west face
+    I.add(block(w1 - 0.15, w1, FL1 + 0.92, FL1 + 0.97, wz0, wz1, M.washer), cyl(w1 - 0.075, FL1 + 0.97, wz0 + 0.12, 0.03, 0.015, M.white, 12));
+    { const L = new THREE.Group(); L.position.set(w1 - 0.15, FL1 + 0.92, 0); L.add(block(w0 + 0.03 - (w1 - 0.15), 0, 0, 0.015, wz0 + 0.04, wz1 - 0.04, M.washerLid));
+      L.userData.door = { kind: 'rotZ', isOpen: false, closed: 0, opened: -1.3 }; I.add(markDoor(L)); }   // lid lifts on click
+    I.add(block(w0 - 0.004, w0, FL1 + 0.8, FL1 + 0.84, (wz0 + wz1) / 2 - 0.1, (wz0 + wz1) / 2 + 0.1, M.darkMetal));
+    I.add(block(w0 + 0.08, w1 - 0.2, FL1 + 0.5, FL1 + 0.921, wz0 + 0.1, wz1 - 0.1, M.darkMetal));   // drum opening
+    const tx = KX1 + 0.06;                                                                        // west wall: towel bar + green towel, small framed mirror
+    I.add(block(tx, tx + 0.04, FL1 + 1.0, FL1 + 1.02, -1.75, -1.35, M.steel), block(tx + 0.02, tx + 0.035, FL1 + 0.6, FL1 + 1.02, -1.7, -1.45, M.towelGreen));
+    I.add(block(tx, tx + 0.02, FL1 + 1.3, FL1 + 1.75, -1.35, -1.15, M.entryWood), block(tx + 0.02, tx + 0.025, FL1 + 1.33, FL1 + 1.72, -1.32, -1.18, M.mirror)); }
+  { const x0 = BX1 + 0.07, x1 = EX1 - 0.1, z0 = WZ + 0.1, z1 = WZ + 0.9, yt = FL1 + 0.55, t = 0.09;   // stands clear of the wall faces   // 욕조 (사용자 참고 컷): pink-tiled apron, hollow beige basin, rim
+    I.add(block(x0, x1, FL1, yt - 0.03, z1 - t, z1, M.bathApron), block(x0, x0 + t, FL1, yt - 0.03, z0, z1 - t, M.bathApron), block(x1 - t, x1, FL1, yt - 0.03, z0, z1 - t, M.bathApron), block(x0 + t, x1 - t, FL1, yt - 0.03, z0, z0 + t, M.bathApron));
+    I.add(block(x0, x1, yt - 0.03, yt, z1 - t, z1, M.tub), block(x0, x0 + t, yt - 0.03, yt, z0, z1 - t, M.tub), block(x1 - t, x1, yt - 0.03, yt, z0, z1 - t, M.tub), block(x0 + t, x1 - t, yt - 0.03, yt, z0, z0 + t, M.tub));   // rim (all four sides)
+    I.add(block(x0 + t, x1 - t, FL1, FL1 + 0.12, z0, z1 - t, M.tub));                          // basin floor
+    I.add(block(x0 + t, x1 - t, FL1 + 0.12, yt - 0.03, z1 - t - 0.04, z1 - t, M.tub), block(x0 + t, x0 + t + 0.04, FL1 + 0.12, yt - 0.03, z0, z1 - t, M.tub), block(x1 - t - 0.04, x1 - t, FL1 + 0.12, yt - 0.03, z0, z1 - t, M.tub));
+    I.add(block(x0 + t + 0.04, x1 - t - 0.04, FL1 + 0.12, yt - 0.03, z0 + t, z0 + t + 0.04, M.tub));  // back wall of the basin
+    // floor items from the reference: light-green bath stool + yellow washbowl
+    const st = fixed(I), sx = EX1 - 0.75, sz = z1 + 0.45;
+    st.add(block(sx - 0.17, sx + 0.17, FL1 + 0.2, FL1 + 0.24, sz - 0.12, sz + 0.12, M.stoolGreen), block(sx - 0.15, sx + 0.15, FL1, FL1 + 0.2, sz - 0.1, sz + 0.1, M.stoolGreen));
+    I.add(cyl(EX1 - 0.32, FL1, z1 + 0.5, 0.17, 0.12, M.yellow, 20)); }
+  { const lid = group('Door'), lx = EX1 - 0.12, a0 = BX1 + 0.09; lid.position.set(lx, FL1 + 0.57, WZ + 0.12);   // tub cover: 4 boards, closed by default; click → rolls away to the east end
+    for (let k = 0; k < 4; k++) lid.add(block(a0 + k * (lx - a0) / 4 + 0.004 - lx, a0 + (k + 1) * (lx - a0) / 4 - 0.004 - lx, 0, 0.03, 0, 0.76, M.tubLid));
+    lid.userData.door = { kind: 'scale', isOpen: false, closed: 1, opened: 0.001 };
+    lid.traverse((m) => { if (m.isMesh) { m.userData.pass = true; m.userData.doorPart = true; } }); I.add(lid); }
   // tub mixer + spout on the wall at the tub end, shower mixer bar + slide rail + head on the east wall (새 영상 3:15)
-  { const tz = WZ + 0.09, fx = EX1 - 0.35;
-    I.add(block(fx - 0.14, fx + 0.14, FL1 + 0.68, FL1 + 0.74, tz, tz + 0.05, M.steel));
-    for (const x of [fx - 0.12, fx + 0.12]) I.add(cyl(x, FL1 + 0.74, tz + 0.03, 0.025, 0.05, M.steel, 10));
-    I.add(block(fx - 0.015, fx + 0.015, FL1 + 0.66, FL1 + 0.69, tz, tz + 0.16, M.steel));
+  { const ex = EX1 - 0.09, fz = WZ + 0.45;                                                    // tub mixer on the east (window) wall above the tub end (집들이 영상 3:02–3:07)
+    I.add(block(ex - 0.05, ex, FL1 + 0.66, FL1 + 0.72, fz - 0.14, fz + 0.14, M.steel));
+    for (const z of [fz - 0.12, fz + 0.12]) I.add(cyl(ex - 0.03, FL1 + 0.72, z, 0.025, 0.06, M.steel, 10));
+    I.add(block(ex - 0.17, ex, FL1 + 0.64, FL1 + 0.67, fz - 0.015, fz + 0.015, M.steel));
+    { // click the tub mixer → water runs from the spout into the tub
+      const W = new THREE.Group(); for (const dz of [-0.008, 0, 0.008]) W.add(cyl(ex - 0.16, FL1 + 0.13, fz + dz, 0.007, 0.51, M.water, 6));
+      W.visible = false; W.traverse((m) => { if (m.isMesh) { m.userData.pass = true; m.castShadow = false; } }); I.add(W);
+      const C = new THREE.Group(), hb = block(ex - 0.08, ex, FL1 + 0.62, FL1 + 0.8, fz - 0.17, fz + 0.17, M.steel); hb.visible = false; C.add(hb);
+      C.userData.door = { kind: 'vis', isOpen: false, target: W }; I.add(markDoor(C)); }
     const sx = EX1 - 0.09, sz = -1.45;
+    { // click the shower mixer → spray from the shower head down to the floor
+      const W = new THREE.Group(); for (let k = 0; k < 7; k++) { const a = k * 0.9; W.add(cyl(sx - 0.08 + Math.cos(a) * 0.03, FL1 + 0.01, sz + Math.sin(a) * 0.03, 0.005, 1.76, M.water, 5)); }
+      W.visible = false; W.traverse((m) => { if (m.isMesh) { m.userData.pass = true; m.castShadow = false; } }); I.add(W);
+      const C = new THREE.Group(), hb = block(sx - 0.08, sx + 0.04, FL1 + 0.9, FL1 + 1.06, sz - 0.22, sz + 0.22, M.steel); hb.visible = false; C.add(hb);
+      C.userData.door = { kind: 'vis', isOpen: false, target: W }; I.add(markDoor(C)); }
     I.add(block(sx, sx + 0.04, FL1 + 0.95, FL1 + 1.01, sz - 0.18, sz + 0.18, M.steel));
     for (const z of [sz - 0.16, sz + 0.16]) { const h = cyl(sx - 0.03, FL1 + 0.98, z, 0.03, 0.05, M.steel, 10); h.rotation.z = Math.PI / 2; h.position.y = FL1 + 0.98; I.add(h); }
     I.add(block(sx + 0.01, sx + 0.03, FL1 + 1.1, FL1 + 2.0, sz - 0.01, sz + 0.01, M.steel));
     I.add(block(sx - 0.06, sx + 0.03, FL1 + 1.82, FL1 + 1.86, sz - 0.03, sz + 0.03, M.steel));
     const hd = cyl(sx - 0.08, FL1 + 1.8, sz, 0.05, 0.03, M.steel, 14); I.add(hd);
     I.add(beam([sx - 0.02, FL1 + 0.98, sz], [sx - 0.05, FL1 + 1.4, sz + 0.05], 0.015, 0.015, M.steel), beam([sx - 0.05, FL1 + 1.4, sz + 0.05], [sx - 0.08, FL1 + 1.78, sz], 0.015, 0.015, M.steel));
-    I.add(cyl(BX1 + 0.3, FL1, -0.9, 0.18, 0.36, M.wicker, 14), sphere(BX1 + 0.3, FL1 + 0.38, -0.9, 0.14, M.quilt[1], 1)); }   // laundry basket
+  }
   { const px0 = TX1 - 0.76, ty = FL1 + 0.4, tz = (SZ + TZ1) / 2;   // tiled box up to seat height: the toilet is set into it (새 영상 3:33)                                 // 화장실 (새 영상 3:30–3:36)
-    I.add(block(px0, TX1 - 0.06, FL1, ty, SZ + 0.06, TZ1 - 0.06, M.tilePinkFloor));          // raised purple-tile platform, full width
+    I.add(block(px0, TX1 - 0.06, FL1, ty, SZ + 0.06, TZ1 - 0.06, M.toiletNavy));          // raised purple-tile platform, full width
     // one-piece toilet at real size, tank against the back wall under the window (faces the door, -x)
     const T = group('Toilet'), bx = TX1 - 0.07;
     // only the parts above the tiled box show: oval seat lid on the box top, tank rising behind it
@@ -323,23 +364,26 @@ function buildFloor1(f) {
   // ---------- 현관 ----------
   I.add(block(SX0 - 0.02, HX1 - 0.06, 0.25, FL1 + CH, STB, STB + 0.08, M.pBlue));                 // wall: stairs | shoe-cabinet niche
   I.add(block(SX0 - 0.05, SX0 + 0.02, 0.25, FL1 + CH, STB - 0.01, STB + 0.09, M.woodLight));        // wood edge trim
-  const SC0 = 2.98, sy = 0.25, sh = 0.75, sz0 = STB + 0.1, sz1 = GZF - 0.06;               // 신발장 (새 영상 0:48)
+  const SC0 = 3.13, sy = 0.25, sh = 0.75, sz1 = GZF - 0.06, sz0 = STB + 0.1;   // fills the wall from the stair-end wall to the front wall (사용자 요청)               // 신발장 (새 영상 0:48)
   I.add(block(SC0, HX1 - 0.08, sy, sy + sh, sz0, sz1, M.woodLight));
   I.add(block(SC0 - 0.03, HX1 - 0.06, sy + sh, sy + sh + 0.03, sz0 - 0.02, sz1 + 0.02, M.woodLight));
-  for (const [za, zb2] of [[sz0 + 0.03, (sz0 + sz1) / 2 - 0.01], [(sz0 + sz1) / 2 + 0.01, sz1 - 0.03]]) {   // two louvered doors
-    I.add(block(SC0 - 0.012, SC0, sy + 0.05, sy + sh - 0.04, za, zb2, M.woodLight));
-    for (let y = sy + 0.1; y < sy + sh - 0.08; y += 0.045) I.add(block(SC0 - 0.02, SC0 - 0.012, y, y + 0.018, za + 0.04, zb2 - 0.04, M.trim));
-  }
+  [[sz0 + 0.03, (sz0 + sz1) / 2 - 0.01], [(sz0 + sz1) / 2 + 0.01, sz1 - 0.03]].forEach(([za, zb2], k) => {   // two louvered doors (click to open)
+    const D = door2(I, 'x-', za, zb2, sy + 0.05, sy + sh - 0.04, SC0, k === 1, M.woodLight, null), h = k === 1 ? zb2 : za;
+    for (let y = sy + 0.1; y < sy + sh - 0.08; y += 0.045) D.add(block(-0.03, -0.022, y, y + 0.018, za + 0.04 - h, zb2 - 0.04 - h, M.trim));
+    D.traverse((m) => { if (m.isMesh) { m.userData.pass = true; m.userData.doorPart = true; } });
+  });
   { const py = sy + sh + 0.03, pz = sz0 + 0.2, px = SC0 + 0.2;                                 // green rotary phone
     I.add(block(px - 0.1, px + 0.1, py, py + 0.08, pz - 0.11, pz + 0.11, M.phone));
     I.add(cyl(px - 0.02, py + 0.08, pz, 0.06, 0.012, M.white, 16));
     const hs = block(px + 0.04, px + 0.08, py + 0.08, py + 0.12, pz - 0.12, pz + 0.12, M.phone); I.add(hs);
     for (const s2 of [-1, 1]) I.add(sphere(px + 0.06, py + 0.12, pz + s2 * 0.11, 0.035, M.phone, 1)); }
   { const bx = SC0 + 0.22, bz = sz1 - 0.22, by = sy + sh + 0.03;                               // bonsai in a white pot
-    I.add(cyl(bx, by, bz, 0.11, 0.12, M.white, 16, 0.13));
+    I.add(cyl(bx, by, bz, 0.11, 0.12, M.potGreen, 16, 0.13));   // blue pot (집들이 영상 3:39)
     I.add(beam([bx, by + 0.1, bz], [bx + 0.03, by + 0.35, bz - 0.02], 0.025, 0.025, M.woodDark));
     for (const [ox, oy, oz, r] of [[0.03, 0.42, -0.02, 0.1], [-0.06, 0.37, 0.04, 0.07], [0.09, 0.34, 0.05, 0.07], [0.0, 0.5, 0.0, 0.08]]) I.add(sphere(bx + ox, by + oy, bz + oz, r, M.leaf[3], 1)); }
   I.add(block(HX0 + 0.06, HX0 + 0.08, 1.35, 2.15, GZ + 0.12, GZ + 0.6, M.mirror));
+  { const mx = HX1 - 0.07, mz = (sz0 + sz1) / 2 + 0.25;                                       // tall narrow mirror above the shoe cabinet
+    I.add(block(mx - 0.02, mx, sy + sh + 0.35, sy + sh + 1.35, mz - 0.14, mz + 0.14, M.woodLight), block(mx - 0.025, mx - 0.02, sy + sh + 0.39, sy + sh + 1.31, mz - 0.1, mz + 0.1, M.mirror)); }
 }
 
 /* ------------------------------------------------------------------ */
@@ -349,63 +393,69 @@ function buildFloor2(f) {
   const S = group('F2_Structure'), O = group('F2_Openings'), I = group('F2_Furniture'), B = group('F2_Balcony');
   f.add(S, O, I, B);
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, wx1: WX1, wz0: WZ0 } = F2;
-  const RX = 0.94, BZ = -0.23, CZ = -1.43;                  // rooms|hall x, bedroom|study z, closet|hall z
+  const HZ0 = WZ0, HZ1 = 0.1, CX = -0.6;                    // 집들이 영상: E–W corridor from the stair top between bedroom (N) and study (S)
 
   const paint = makePaint([
-    { r: [X0, RX, Z0, BZ], m: M.pPeri },                    // 침실
-    { r: [RX, X1, Z0, CZ], m: M.pPeri },                    // 붙박이장
-    { r: [X0, RX, BZ, Z1], m: M.pPeri },                    // 공부방
-    { r: [RX, X1, CZ, Z1], m: M.pBlue }, { r: [X1, WX1, WZ0, Z1], m: M.pBlue },   // 복도 + 계단
+    { r: [X0, X1, Z0, HZ0], m: M.pPeri },                   // 침실
+    { r: [X0, SX0, HZ1, Z1], m: M.pPeri },                  // 공부방 (extends to the stairwell)
+    { r: [CX, X1, HZ0, HZ1], m: M.pBlue }, { r: [X1, WX1, WZ0, Z1], m: M.pBlue },   // 복도 + 계단
   ]);
   S.add(block(X0, X1, FL2 - 0.3, FL2 - 0.03, Z0, Z1, M.slab));
   for (const [a, b, c, e] of [[X1, SX0, WZ0, Z1], [SX0, WX1, STB, Z1], [SX0, WX1, WZ0, SVZ0], [SX1, WX1, SVZ0, STB]]) S.add(block(a, b, FL2 - 0.3, FL2 - 0.03, c, e, M.slab));
   const fl = (x0, x1, z0, z1, mat) => S.add(block(x0, x1, FL2 - 0.03, FL2, z0, z1, mat, { cast: false }));
-  fl(X0, RX, Z0, BZ, M.carpetGreen); fl(X0, RX, BZ, Z1, M.carpetBlue); fl(RX, X1, Z0, CZ, M.floorWoodLight);   // bedroom green / study blue carpet (새 영상 4:03, 4:36)
-  fl(RX, X1, CZ, Z1, M.carpetBlue); fl(X1, SX0, WZ0, Z1, M.carpetBlue); fl(SX0, WX1, STB, Z1, M.carpetBlue);
+  fl(X0, X1, Z0, HZ0, M.floorLiving); fl(X0, SX0, HZ1, Z1, M.carpetBlue); fl(X0, X1, HZ0, HZ1, M.carpetBlue);   // bedroom green / study blue carpet (새 영상 4:03, 4:36)
+  fl(X1, SX0, WZ0, Z1, M.carpetBlue); fl(SX0, WX1, STB, Z1, M.carpetBlue);
 
-  for (const [a, b, c, e] of [[X0, X1, Z0, Z1], [X1, SX0, WZ0, Z1], [SX0, WX1, WZ0, SVZ0], [SX1, WX1, SVZ0, Z1], [SX0, SX1, STB, Z1], [SX0, SX1, SVZ0, STB]])
-    S.add(block(a, b, FL2 + CH, FL2 + CH + 0.03, c, e, M.ceilingWood, { cast: false, name: 'Ceiling2' }));
+  for (const [a, b, c, e] of [[X0, X1, Z0, HZ0], [X0, SX0, HZ1, Z1], [X0, X1 + 1e-3, HZ0, HZ1], [X1, SX0, WZ0, HZ1], [SX0, WX1, WZ0, SVZ0], [SX1, WX1, SVZ0, Z1], [SX0, SX1, STB, Z1], [SX0, SX1, SVZ0, STB]])
+    S.add(block(a, b, FL2 + CH, FL2 + CH + 0.03, c, e, (a === X0 && (c === Z0 || c === HZ1)) ? M.ceilLiving : M.ceilHall, { cast: false, receive: false, name: 'Ceiling2' }));
   const Y0 = W1 - 0.03, d = FL2 - Y0;   // 2F walls start right on top of the 1F walls (no gap between floors)
   const ext = (a, b, out, ops = []) =>
     wall({ group: S, opGroup: O, a, b, y0: Y0, h: W2 - Y0, t: 0.16, mat: M.wall, out, paint, openings: ops.map(o => ({ ...o, sill: o.sill + d })), ext: 0.08 });
   ext([X0, Z0], [X1, Z0], -1, [{ off: 0.6, w: 1.6, sill: 0.8, h: 1.2, kind: 'window', shutter: 1, shutterW: 0.5 }]);   // 침실 북쪽 창
-  ext([X1, Z0], [X1, WZ0], 1);
+  ext([X1, Z0], [X1, WZ0], 1, [{ off: 0.55, w: 1.0, sill: 0.9, h: 1.0, kind: 'window' }]);   // 침실 동쪽 창 (집들이 영상 5:08)
   ext([X1, WZ0], [WX1, WZ0], -1);
-  ext([WX1, WZ0], [WX1, Z1], 1, [{ off: 1.4, w: 0.6, sill: 1.0, h: 0.9, kind: 'window' }]);
+  ext([WX1, WZ0], [WX1, Z1], 1, [{ off: 1.55, w: 0.28, sill: 1.0, h: 0.85, kind: 'window', panes: 1 }]);   // 복도 세로 쪽창 (집들이 영상 5:24)
   ext([WX1, Z1], [X0, Z1], 1, [
     { off: 0.55, w: 0.45, sill: 0.6, h: 1.6, kind: 'window', panes: 1 },                       // 계단 세로 창 (정면 오른쪽)
     { off: 2.75, w: 2.7, sill: 0.15, h: 2.2, kind: 'slide', door: true, sides: 0.5, tbar: 1.85, shutter: -1, shutterW: 0.45 }, // 공부방 → 발코니 (불투명 패널 + 채광창)
   ]);
   ext([X0, Z1], [X0, Z0], -1, [
     { off: 0.75, w: 1.5, sill: 0.8, h: 1.2, kind: 'window' },                                   // 공부방 서쪽 창 (책상 위)
-    { off: 3.05, w: 2.2, sill: 0.15, h: 2.2, kind: 'slide', door: true, sides: 0.4, tbar: 1.85 }, // 침실 → 서쪽 작은 베란다 (도면 '베')
+    { off: 3.55, w: 1.9, sill: 0.15, h: 2.05, kind: 'slide', door: true, sides: 0.35, tbar: 1.65 }, // 침실 → 서쪽 작은 베란다
   ]);
 
   const inn = (a, b, ops = []) =>
     wall({ group: S, opGroup: O, a, b, y0: FL2, h: W2 - FL2, t: 0.1, mat: M.wallIn, openings: ops, paint });
   const cas = (off, w, h = 2.05, x = {}) => ({ off, w, sill: 0, h: Math.max(h, 2.05), kind: 'casing', ...x });
-  inn([X0, BZ], [RX, BZ]);                                                                    // 침실 | 공부방
-  inn([RX, Z0], [RX, BZ], [{ off: 0.15, w: 1.3, sill: 0.9, h: 1.1, kind: 'none' }, cas(1.75, 0.8, 2.05, { leaf: 1.3 })]);   // 붙박이 벽장 (위쪽, 아래는 벽) + 문   // 붙박이장 + 침실 문
-  inn([RX, BZ], [RX, Z1], [cas(0.9, 0.75, 2.05, { leaf: -1.3 })]);                            // 공부방 문
-  inn([RX, CZ], [X1, CZ]);
-  S.add(block(RX - 0.04, RX, FL2 + 0.9, FL2 + 2.0, Z0 + 0.15, Z0 + 0.82, M.fusumaPaper), block(RX, RX + 0.04, FL2 + 0.9, FL2 + 2.0, Z0 + 0.78, Z0 + 1.45, M.fusumaPaper));
-  S.add(block(RX, X1 - 0.08, FL2 + 0.86, FL2 + 0.9, Z0 + 0.08, CZ - 0.05, M.woodLight));   // closet floor shelf
-  fusumaFace(S, 'x', RX - 0.04, -1, Z0 + 0.15, Z0 + 1.45, FL2 + 0.9, FL2 + 2.0, 2);
+  inn([X0, HZ0], [X1, HZ0], [cas(CX + 0.15 - X0, 0.75, 2.05, { leaf: -1.3, hingeRight: true })]);   // 침실 문 (복도 북쪽)
+  inn([X0, HZ1], [SX0, HZ1], [cas(1.0 - X0, 0.75, 2.05, { leaf: -1.3 })]);   // opens into the study                        // 공부방 문: north wall, east end beside the wardrobe (집들이 영상 4:20)
+  inn([CX, HZ0], [CX, HZ1]);                                                                   // corridor west end
+  inn([SX0, HZ1], [SX0, Z1]);                                                                  // 공부방 east wall on the stairwell edge (사용자 요청: 방 확장)
+  // bedroom built-in closet on the south wall, east of the door: two fusuma, right one slides (집들이 영상 5:08)
+  { const c0 = 0.42, c1 = X1 - 0.06, cz = HZ0 - 0.62;
+    S.add(block(c0 - 0.1, c0, FL2, FL2 + CH, cz, HZ0 - 0.05, M.wallIn), block(c0, c1, FL2 + 2.0, FL2 + CH, cz, HZ0 - 0.05, M.wallIn));
+    S.add(block(c0, c1, FL2 + 0.85, FL2 + 0.89, cz + 0.04, HZ0 - 0.06, M.woodLight));
+    fusumaFace(S, 'z', cz, -1, c0, c1, FL2, FL2 + 2.0, 2, M.fusumaBlue); }
   S.add(block(SX0 - 0.04, SX0, FL2, FL2 + 0.9, STZ + 0.02, STB, M.post), block(SX0, SX1, FL2, FL2 + 0.9, STB, STB + 0.04, M.post));   // stairwell guards (top arrives from the east at the north end)
 
   // furniture
-  shinkabe(I, X0, RX, BZ, Z1, FL2, FL2 + CH);
-  shinkabe(I, X0, RX, Z0, BZ, FL2, FL2 + CH);
+  mould(I, [[X0, HZ1], [SX0, HZ1], [SX0, Z1], [X0, Z1]], FL2, FL2 + CH, [], M.livingTrim);   // yellow trims (집들이 영상 4:09–5:09)
+  mould(I, [[X0, Z0], [X1, Z0], [X1, HZ0], [X0, HZ0]], FL2, FL2 + CH, [], M.livingTrim);
   // study (새 영상 4:03–4:21): light desk with drawers under the west window, white chair + lamp;
   // north wall: glass bookshelf, chest of drawers, big two-door wardrobe
-  I.add(block(X0 + 0.1, X0 + 0.65, FL2 + 0.7, FL2 + 0.74, 0.9, 2.1, M.deskWood));
-  I.add(block(X0 + 0.1, X0 + 0.65, FL2, FL2 + 0.7, 1.65, 2.1, M.deskWood));
+  I.add(block(X0 + 0.1, X0 + 0.65, FL2 + 0.7, FL2 + 0.74, 0.9, 2.1, M.furnBrown));
+  I.add(block(X0 + 0.1, X0 + 0.65, FL2, FL2 + 0.7, 1.65, 2.1, M.furnBrown));
   for (const y of [0.22, 0.45]) I.add(block(X0 + 0.65, X0 + 0.66, FL2 + y, FL2 + y + 0.01, 1.7, 2.05, M.woodDark));
-  I.add(block(X0 + 0.1, X0 + 0.14, FL2, FL2 + 0.7, 0.9, 0.94, M.deskWood));
+  I.add(block(X0 + 0.1, X0 + 0.14, FL2, FL2 + 0.7, 0.9, 0.94, M.furnBrown));
   I.add(cyl(X0 + 0.2, FL2 + 0.74, 1.0, 0.06, 0.02, M.white, 10)); I.add(beam([X0 + 0.2, FL2 + 0.75, 1.0], [X0 + 0.3, FL2 + 1.15, 1.1], 0.015, 0.015, M.white));
   I.add(block(X0 + 0.3, X0 + 0.45, FL2 + 0.74, FL2 + 0.77, 1.3, 1.55, M.red));
-  chairX(I, X0 + 0.9, 1.35, -1, FL2, M.white);
-  const nz = BZ + 0.06;
+  { const C = fixed(I), cx = X0 + 0.95, cz = 1.4, y = FL2;                                     // blue office chair on 5 casters
+    for (let k = 0; k < 5; k++) { const a = k * Math.PI * 0.4; C.add(beam([cx, y + 0.06, cz], [cx + Math.cos(a) * 0.28, y + 0.04, cz + Math.sin(a) * 0.28], 0.025, 0.025, M.black)); C.add(sphere(cx + Math.cos(a) * 0.28, y + 0.025, cz + Math.sin(a) * 0.28, 0.025, M.black)); }
+    C.add(cyl(cx, y + 0.06, cz, 0.025, 0.36, M.steel, 10), block(cx - 0.23, cx + 0.23, y + 0.42, y + 0.5, cz - 0.23, cz + 0.23, M.officeChair));
+    C.add(block(cx + 0.2, cx + 0.26, y + 0.55, y + 1.05, cz - 0.2, cz + 0.2, M.officeChair)); }
+  I.add(block(X0 + 0.2, X0 + 0.45, FL2 + 0.74, FL2 + 0.755, 1.2, 1.55, M.steel), block(X0 + 0.12, X0 + 0.14, FL2 + 0.755, FL2 + 0.98, 1.2, 1.55, M.steel), block(X0 + 0.14, X0 + 0.145, FL2 + 0.77, FL2 + 0.96, 1.22, 1.53, M.screen));   // laptop
+  for (let k = 0; k < 4; k++) I.add(block(X0 + 0.22, X0 + 0.5, FL2 + 0.74 + k * 0.03, FL2 + 0.77 + k * 0.03, 1.7 + k * 0.01, 1.95, [M.white, M.black, M.white, M.officeBlue][k]));   // book stack
+  const nz = HZ1 + 0.06, RX = 0.95;
   I.add(block(X0 + 0.15, X0 + 0.75, FL2, FL2 + 1.8, nz, nz + 0.35, M.furnBrown));          // bookshelf (glass top)
   I.add(block(X0 + 0.18, X0 + 0.72, FL2 + 0.95, FL2 + 1.75, nz + 0.35, nz + 0.36, M.glass, { cast: false }));
   for (let x = X0 + 0.2; x < X0 + 0.7; x += 0.06) I.add(block(x, x + 0.04, FL2 + 1.0, FL2 + 1.25, nz + 0.05, nz + 0.28, M.white));
@@ -413,8 +463,6 @@ function buildFloor2(f) {
   wardrobe(I, X0 + 1.5, RX - 0.1, nz, nz + 0.58, FL2, 2.0, 0.4, M.furnBrown);               // two-door wardrobe (click to open)
   I.add(block(X0 + 1.55, RX - 0.15, FL2 + 0.2, FL2 + 0.21, nz + 0.58, nz + 0.585, M.woodDark));
   // bedroom: left empty with green carpet (새 영상 4:36–4:51)
-  I.add(block(RX + 0.1, X1 - 0.1, FL2 + 0.9, FL2 + 0.93, Z0 + 0.1, CZ - 0.1, M.woodLight));
-  I.add(block(X1 + 0.1, SX0 - 0.1, FL2, FL2 + 1.9, 0.9, 2.1, M.woodDark2));                 // 장롱 beside the stairs (도면)
 
   // front balcony
   const BY = FL2 + 0.2, b0 = -1.5, b1 = 1.55, PB = FL2 - 0.28;
@@ -427,7 +475,7 @@ function buildFloor2(f) {
   B.add(block(b0 - 0.04, b0 + 0.12, BY + 0.98, BY + 1.05, Z1, Z1 + 0.82, M.frame), block(b1 - 0.12, b1 + 0.04, BY + 0.98, BY + 1.05, Z1, Z1 + 0.82, M.frame));
   for (let x = -0.68; x < 0.82; x += 0.115) B.add(block(x, x + 0.03, BY + 0.12, BY + 0.98, Z1 + 0.73, Z1 + 0.77, M.frame));
   // small west balcony off the bedroom (도면 '베')
-  const WB = FL2 + 0.3, bx0 = X0 - 0.75, bx1 = X0 - 0.08, bz0 = -2.6, bz1 = -0.3;
+  const WB = FL2 + 0.3, bx0 = X0 - 0.75, bx1 = X0 - 0.08, bz0 = -2.9, bz1 = -0.88;
   B.add(block(bx0, bx1, WB - 0.12, WB, bz0, bz1, M.foundation));
   B.add(block(bx0, bx0 + 0.1, WB, WB + 0.95, bz0, bz1, M.wall));
   B.add(block(bx0, bx1, WB, WB + 0.95, bz0, bz0 + 0.08, M.wall));
@@ -468,19 +516,20 @@ function prism(pts, y0, y1, mat) {          // vertical prism over an XZ polygon
   return mesh(g, mat);
 }
 
-function fusumaFace(G, axis, c, sgn, a0, a1, y0, y1, n) {
-  // axis 'z': face lies in plane z=c, panels run along x (a0..a1); axis 'x': plane x=c, panels along z
-  const e = 0.006, f0 = c, f1 = c + sgn * e, lo = Math.min(f0, f1), hi = Math.max(f0, f1), H = y1 - y0;
-  const add = (u0, u1, v0, v1, m) => G.add(axis === 'z' ? block(u0, u1, v0, v1, lo, hi, m) : block(lo, hi, v0, v1, u0, u1, m));
-  add(a0, a1, y0 + H * 0.4, y0 + H * 0.52, M.fusumaBand);
-  const pw = (a1 - a0) / n;
+function fusumaFace(G, axis, c, sgn, a0, a1, y0, y1, n, BAND = M.fusumaTeal, slide = true, PAPER = M.fusumaPaper) {   // 집들이 영상: navy frames, a wide + a thin band; right panel slides (click)
+  // axis 'z': panels in front of plane z=c, running along x (a0..a1); axis 'x': plane x=c, panels along z
+  const H = y1 - y0, pw = (a1 - a0) / n, T = 0.02;
   for (let i = 0; i < n; i++) {
+    const mv = slide && n === 2, P = new THREE.Group(); if (mv) { P.name = 'Door'; P.userData.door = { kind: axis === 'z' ? 'moveX' : 'moveZ', isOpen: false, d: (i === 1 ? -1 : 1) * (pw - 0.05) }; }   // both panels slide (click either)
+    const k0 = c + sgn * (i === 1 ? T : 0), k1 = k0 + sgn * T, lo = Math.min(k0, k1), hi = Math.max(k0, k1), fo = sgn > 0 ? hi : lo, flo = Math.min(fo, fo + sgn * 0.004), fhi = Math.max(fo, fo + sgn * 0.004);
+    const add = (u0, u1, v0, v1, m, l = lo, h = hi) => P.add(axis === 'z' ? block(u0, u1, v0, v1, l, h, m) : block(l, h, v0, v1, u0, u1, m));
     const u0 = a0 + i * pw, u1 = u0 + pw;
-    add(u0, u0 + 0.025, y0, y1, M.trimLight); add(u1 - 0.025, u1, y0, y1, M.trimLight);
-    add(u0, u1, y1 - 0.025, y1, M.trimLight); add(u0, u1, y0, y0 + 0.025, M.trimLight);
-    const pu = i < n / 2 ? u0 + 0.09 : u1 - 0.09, pl = sgn * 0.004;   // outer panels: pull toward the wall
-    G.add(axis === 'z' ? block(pu - 0.03, pu + 0.03, y0 + H * 0.5 - 0.03, y0 + H * 0.5 + 0.03, Math.min(f1, f1 + pl), Math.max(f1, f1 + pl), M.pull)
-                       : block(Math.min(f1, f1 + pl), Math.max(f1, f1 + pl), y0 + H * 0.5 - 0.03, y0 + H * 0.5 + 0.03, pu - 0.03, pu + 0.03, M.pull));
+    add(u0, u1, y0, y1, PAPER);
+    add(u0, u1, y0 + H * 0.45, y0 + H * 0.49, BAND, flo, fhi); add(u0, u1, y0 + H * 0.39, y0 + H * 0.405, BAND, flo, fhi);
+    for (const [p0, p1, q0, q1] of [[u0, u0 + 0.025, y0, y1], [u1 - 0.025, u1, y0, y1], [u0, u1, y1 - 0.025, y1], [u0, u1, y0, y0 + 0.025]]) add(p0, p1, q0, q1, M.navyFrame, flo, fhi);
+    const pu = i < n / 2 ? u0 + 0.06 : u1 - 0.06; add(pu - 0.03, pu + 0.03, y0 + H * 0.47 - 0.03, y0 + H * 0.47 + 0.03, M.navyFrame, Math.min(fo, fo + sgn * 0.008), Math.max(fo, fo + sgn * 0.008));
+    if (mv) P.traverse((m) => { if (m.isMesh) { m.userData.pass = true; m.userData.doorPart = true; } });
+    G.add(P);
   }
 }
 
@@ -517,6 +566,24 @@ function makePaint(list) {
     at(x, z) { for (const { r, m } of list) if (x > r[0] && x < r[1] && z > r[2] && z < r[3]) return m; return null; },
   };
 }
+function mould(G, pts, y0, y1, extra = [], PM = M.post) {   // posts / nageshi / cornice following an axis-aligned room outline (any L or U shape)
+  const i = 0.06, p = 0.09, ry = y0 + 2.16, cy = y1 - 0.05, q = 0.11, n = pts.length;
+  let area = 0; for (let k = 0; k < n; k++) { const [ax, az] = pts[k], [bx, bz] = pts[(k + 1) % n]; area += ax * bz - bx * az; }
+  const sg = Math.sign(area);
+  const turn = (k) => { const a = pts[(k + n - 1) % n], b = pts[k], c = pts[(k + 1) % n]; return Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) === sg; };   // true = convex corner
+  for (let k = 0; k < n; k++) {
+    const a = pts[k], b = pts[(k + 1) % n], dx = Math.sign(b[0] - a[0]), dz = Math.sign(b[1] - a[1]);
+    const nx = -dz * sg, nz = dx * sg;                                      // inward normal
+    const ca = turn(k), cb = turn((k + 1) % n);
+    const span = (o, ea, eb) => { const s0 = [a[0] + dx * ea, a[1] + dz * ea], s1 = [b[0] - dx * eb, b[1] - dz * eb]; return [s0, s1]; };
+    const box = ([s0, s1], d0, d1, yA, yB) => { const xs = [s0[0] + nx * d0, s1[0] + nx * d1, s0[0] + nx * d1, s1[0] + nx * d0], zs = [s0[1] + nz * d0, s1[1] + nz * d1, s0[1] + nz * d1, s1[1] + nz * d0];
+      G.add(block(Math.min(...xs), Math.max(...xs), yA, yB, Math.min(...zs), Math.max(...zs), PM)); };
+    box(span(a, ca ? 0 : -q, cb ? 0 : -q), 0, q, cy, y1 - 0.004);                                   // cornice
+    box(span(a, ca ? i : -i, cb ? i : -i), i - 0.02, i + 0.02, ry, ry + 0.06);                       // nageshi rail
+    if (ca) { const x = a[0] + dx * i + nx * i, z = a[1] + dz * i + nz * i; G.add(block(x - p / 2, x + p / 2, y0, y1, z - p / 2, z + p / 2, PM)); }
+  }
+  for (const [x, z] of extra) G.add(block(x - p / 2, x + p / 2, y0, y1, z - p / 2, z + p / 2, PM));
+}
 function shinkabe(G, x0, x1, z0, z1, y0, y1, extra = []) {
   // Japanese-room look from the video: wooden corner/mid posts and a head rail (nageshi) on the wall faces
   const i = 0.06, p = 0.09, ry = y0 + 2.16;   // nageshi at door-head height (never crosses a doorway)
@@ -533,6 +600,7 @@ function shinkabe(G, x0, x1, z0, z1, y0, y1, extra = []) {
 const FIXED = [];
 function fixed(G) { const g = group('Item'); G.add(g); FIXED.push(g); return g; }
 function finishFixed() {
+  for (const g of FIXED) if (g.userData.door) g.traverse((m) => { if (m.isMesh) { m.userData.pass = true; m.userData.doorPart = true; } });
   for (const g of FIXED) {
     let cx = 0, cz = 0, n = 0;
     g.traverse(o => { if (o.isMesh) { let x = 0, z = 0; for (let p = o; p && p !== g; p = p.parent) { x += p.position.x; z += p.position.z; } cx += x; cz += z; n++; } });
@@ -550,8 +618,9 @@ function table(G, cx, cz, w, d, h, y0, mat = M.wood, top = mat) {
     G.add(block(x - 0.025, x + 0.025, y0, y0 + h - 0.04, z - 0.025, z + 0.025, mat));
   }
 }
-function chair(G0, cx, cz, face, y0, pad = M.wood) {   // light-wood frame, padded seat + back panel (새 영상 부엌)
+function chair(G0, cx, cz, face, y0, pad = M.wood) {   // light-wood frame, padded seat + back panel (새 영상 부엌); click → tucks under the table
   const G = fixed(G0), s = 0.42, fr = M.tableTop;
+  G.userData.door = { kind: 'tuck', isOpen: false, dz: face * 0.22 };
   G.add(block(cx - s / 2, cx + s / 2, y0 + 0.42, y0 + 0.47, cz - s / 2, cz + s / 2, pad));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = cx + sx * (s / 2 - 0.03), z = cz + sz * (s / 2 - 0.03);
@@ -571,6 +640,17 @@ function chairX(G0, cx, cz, face, y0, pad = M.wood) {    // chair facing ±x (fa
   G.add(block(bx - 0.025, bx + 0.025, y0 + 0.47, y0 + 0.92, cz - s / 2, cz + s / 2, M.tableTop));
   G.add(block(bx - 0.03 + face * 0.03, bx + 0.03 * face + 0.0, y0 + 0.6, y0 + 0.85, cz - s / 2 + 0.03, cz + s / 2 - 0.03, pad));
 }
+function chairE(G0, cx, cz, face, y0, pad = M.wood, tuck = false) {    // kitchen chair turned to face ±x (same as chair())
+  const G = fixed(G0), s = 0.42, fr = M.tableTop;
+  if (tuck) G.userData.door = { kind: 'tuck', isOpen: false, dx: face * 0.22 };
+  G.add(block(cx - s / 2, cx + s / 2, y0 + 0.42, y0 + 0.47, cz - s / 2, cz + s / 2, pad));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const x = cx + sx * (s / 2 - 0.03), z = cz + sz * (s / 2 - 0.03);
+    G.add(block(x - 0.02, x + 0.02, y0, y0 + (sx === -face ? 0.92 : 0.42), z - 0.02, z + 0.02, fr));
+  }
+  const bx = cx - face * (s / 2 - 0.03);
+  G.add(block(bx - 0.02, bx + 0.02, y0 + 0.62, y0 + 0.88, cz - s / 2 + 0.05, cz + s / 2 - 0.05, pad));
+}
 function officeChair(G0, cx, cz, face, y0) {
   const G = fixed(G0);
   G.add(cyl(cx, y0, cz, 0.28, 0.03, M.darkMetal, 5));
@@ -583,25 +663,49 @@ function cushion(G0, cx, cz, y0, mat = M.cushion) {
   const G = fixed(G0);
   G.add(block(cx - 0.27, cx + 0.27, y0, y0 + 0.07, cz - 0.27, cz + 0.27, mat));
 }
+
+// ---- clickable furniture parts (사용자 요청: 수납장·가전 클릭하면 열림) ----
+// face 'z+','z-','x+','x-' = outward normal; c = face coordinate; u0..u1 along the face, y0..y1 height
+function markDoor(P) { P.name = 'Door'; P.traverse((m) => { if (m.isMesh) { m.userData.pass = true; m.userData.doorPart = true; } }); return P; }
+function door2(G, face, u0, u1, y0, y1, c, hingeHi, mat, handleMat = null, interior = M.darkMetal) {
+  const n = face[1] === '+' ? 1 : -1, zf = face[0] === 'z', P = new THREE.Group(), h = hingeHi ? u1 : u0;
+  if (interior) G.add(zf ? block(u0 + 0.01, u1 - 0.01, y0 + 0.01, y1 - 0.01, Math.min(c, c + n * 0.003), Math.max(c, c + n * 0.003), interior) : block(Math.min(c, c + n * 0.003), Math.max(c, c + n * 0.003), y0 + 0.01, y1 - 0.01, u0 + 0.01, u1 - 0.01, interior));
+  const t0 = n * 0.004, t1 = n * 0.022, lo = Math.min(t0, t1), hi = Math.max(t0, t1), a = u0 - h, b = u1 - h, fe = hingeHi ? a + 0.05 : b - 0.05;
+  if (zf) { P.position.set(h, 0, c); P.add(block(a, b, y0, y1, lo, hi, mat)); if (handleMat) P.add(block(fe - 0.02, fe + 0.02, (y0 + y1) / 2 - 0.05, (y0 + y1) / 2 + 0.05, Math.min(t1, t1 + n * 0.015), Math.max(t1, t1 + n * 0.015), handleMat)); }
+  else { P.position.set(c, 0, h); P.add(block(lo, hi, y0, y1, a, b, mat)); if (handleMat) P.add(block(Math.min(t1, t1 + n * 0.015), Math.max(t1, t1 + n * 0.015), (y0 + y1) / 2 - 0.05, (y0 + y1) / 2 + 0.05, fe - 0.02, fe + 0.02, handleMat)); }
+  const ang = 1.6 * (zf ? (hingeHi ? n : -n) : (hingeHi ? -n : n));
+  P.userData.door = { kind: 'rot', isOpen: false, closed: 0, opened: ang };
+  G.add(markDoor(P)); return P;
+}
+function drawer2(G, face, u0, u1, y0, y1, c, depth, mat, handleMat = M.handleCut) {
+  const n = face[1] === '+' ? 1 : -1, zf = face[0] === 'z', P = new THREE.Group(), d = depth - 0.04;
+  const um = (u0 + u1) / 2, ym = y0 + (y1 - y0) * 0.65;
+  if (zf) {
+    P.add(block(u0 + 0.004, u1 - 0.004, y0 + 0.004, y1 - 0.004, Math.min(c, c + n * 0.018), Math.max(c, c + n * 0.018), mat));
+    P.add(block(u0 + 0.03, u1 - 0.03, y0 + 0.02, y0 + 0.035, Math.min(c, c - n * d), Math.max(c, c - n * d), M.woodLight));     // drawer bottom
+    for (const x of [u0 + 0.03, u1 - 0.045]) P.add(block(x, x + 0.015, y0 + 0.02, y1 - 0.05, Math.min(c, c - n * d), Math.max(c, c - n * d), M.woodLight));
+    P.add(block(um - 0.08, um + 0.08, ym - 0.018, ym + 0.018, Math.min(c + n * 0.018, c + n * 0.022), Math.max(c + n * 0.018, c + n * 0.022), handleMat));
+  } else {
+    P.add(block(Math.min(c, c + n * 0.018), Math.max(c, c + n * 0.018), y0 + 0.004, y1 - 0.004, u0 + 0.004, u1 - 0.004, mat));
+    P.add(block(Math.min(c, c - n * d), Math.max(c, c - n * d), y0 + 0.02, y0 + 0.035, u0 + 0.03, u1 - 0.03, M.woodLight));
+    for (const z of [u0 + 0.03, u1 - 0.045]) P.add(block(Math.min(c, c - n * d), Math.max(c, c - n * d), y0 + 0.02, y1 - 0.05, z, z + 0.015, M.woodLight));
+    P.add(block(Math.min(c + n * 0.018, c + n * 0.022), Math.max(c + n * 0.018, c + n * 0.022), ym - 0.018, ym + 0.018, um - 0.08, um + 0.08, handleMat));
+  }
+  P.userData.door = { kind: zf ? 'moveZ' : 'moveX', isOpen: false, d: n * Math.min(0.32, depth * 0.7) };
+  G.add(markDoor(P)); return P;
+}
+function lid2(G, x0, x1, y, zb, zf, mat) {   // top lid hinged at the back edge zb (front zf > zb), lifts up
+  const P = new THREE.Group(); P.position.set(0, y, zb); P.add(block(x0, x1, 0, 0.015, 0, zf - zb, mat));
+  P.userData.door = { kind: 'rotX', isOpen: false, closed: 0, opened: -1.35 }; G.add(markDoor(P)); return P;
+}
 function chest(G, x0, x1, z0, z1, y0, h, front, mat = M.wood) {
-  // front: 'x+','x-','z+','z-' — drawers with gaps and dark handle cut-outs
+  // front: 'x+','x-','z+','z-' — every drawer slides out on click
   G.add(block(x0, x1, y0, y0 + h, z0, z1, mat));
-  const n = Math.max(2, Math.round(h / 0.24)), dh = h / n, wide = front[0] === 'z' ? x1 - x0 : z1 - z0, two = wide > 0.7;
+  const n = Math.max(2, Math.round(h / 0.24)), dh = h / n, zf = front[0] === 'z', wide = zf ? x1 - x0 : z1 - z0, two = wide > 0.7;
+  const c = zf ? (front[1] === '+' ? z1 : z0) : (front[1] === '+' ? x1 : x0), depth = zf ? z1 - z0 : x1 - x0, A = zf ? x0 : z0, B = zf ? x1 : z1;
   for (let i = 0; i < n; i++) {
-    const y = y0 + i * dh, ym = y + dh * 0.72;
-    const cols = two && i === n - 1 ? 2 : 1;
-    for (let k = 0; k < cols; k++) {
-      if (front[0] === 'z') {
-        const z = front[1] === '+' ? z1 : z0, s2 = front[1] === '+' ? 1 : -1, cw = (x1 - x0) / cols, cx = x0 + cw * (k + 0.5);
-        G.add(block(x0 + 0.01, x1 - 0.01, y - 0.006, y + 0.006, Math.min(z, z + s2 * 0.006), Math.max(z, z + s2 * 0.006), M.woodDark));
-        G.add(block(cx - Math.min(0.09, cw * 0.25), cx + Math.min(0.09, cw * 0.25), ym - 0.018, ym + 0.018, Math.min(z, z + s2 * 0.008), Math.max(z, z + s2 * 0.008), M.handleCut));
-        if (cols === 2 && k === 0) G.add(block(x0 + cw - 0.005, x0 + cw + 0.005, y, y + dh, Math.min(z, z + s2 * 0.006), Math.max(z, z + s2 * 0.006), M.woodDark));
-      } else {
-        const x = front[1] === '+' ? x1 : x0, s2 = front[1] === '+' ? 1 : -1, cw = (z1 - z0) / cols, cz = z0 + cw * (k + 0.5);
-        G.add(block(Math.min(x, x + s2 * 0.006), Math.max(x, x + s2 * 0.006), y - 0.006, y + 0.006, z0 + 0.01, z1 - 0.01, M.woodDark));
-        G.add(block(Math.min(x, x + s2 * 0.008), Math.max(x, x + s2 * 0.008), ym - 0.018, ym + 0.018, cz - Math.min(0.09, cw * 0.25), cz + Math.min(0.09, cw * 0.25), M.handleCut));
-      }
-    }
+    const y = y0 + i * dh, cols = two && i === n - 1 ? 2 : 1, cw = (B - A) / cols;
+    for (let k = 0; k < cols; k++) drawer2(G, front, A + k * cw, A + (k + 1) * cw, y, y + dh, c, depth, mat);
   }
 }
 function bookshelf(G, x0, x1, z0, z1, y0, h, levels) {
@@ -671,10 +775,10 @@ function downspout(G, gx, gz, wx, wz, ytop, ybot = 0) {
 
 function buildRoofs(r1, r2) {
   // 1F: L-shaped roof (back row + front block), wrapping the 2F; wood plank ceilings indoors
-  const p1 = deg(17), ye1 = W1 - 0.6 * Math.tan(p1);
+  const p1 = deg(17), ye1 = W1 - 0.6 * Math.tan(p1) + 0.07;
   const R1s = [[AX0 - 0.6, EX1 + 0.6, NZ - 0.6, LZ0 + 0.6], [LX - 0.6, HX1 + 0.6, SZ, LZ1 + 0.6], [HX1 - 0.2, TX1 + 0.6, SZ, TZ1 + 0.6]];
   r1.add(roofField({ rects: R1s, ye: ye1, pitch: p1,
-    clip: [[F2.x0 + 0.05, F2.x1 - 0.05, F2.z0 + 0.05, F2.z1 - 0.05], [F2.x1 - 0.1, F2.wx1 - 0.05, F2.wz0 + 0.05, F2.z1 - 0.05]],
+    clip: [[F2.x0 - 0.07, F2.x1 + 0.07, F2.z0 - 0.07, F2.z1 + 0.07], [F2.x1 - 0.1, F2.wx1 + 0.07, F2.wz0 - 0.07, F2.z1 + 0.07]],   // roof stops at the 2F outer wall face (never shows inside the wall / door sills)
     holes: [[SX0 - 0.05, SX1 + 0.1, SVZ0 - 0.05, STB + 0.05]],
     inner: [[AX0, KX1, NZ, LZ0], [KX1, EX1, WZ, SZ], [HX0, TX1, SZ, TZ1], [LX, HX0, LZ0, LZ1], [HX0, HX1, TZ1, GZF]] }));
   const G1 = group('Gutters1'); gutters(G1, R1s, ye1); r1.add(G1);
@@ -684,7 +788,7 @@ function buildRoofs(r1, r2) {
   downspout(G1, EX1 + 0.6, NZ - 0.6, EX1 + 0.1, WZ - 0.1, ye1 - 0.1);
 
   // 2F: L-shaped hip roof over the main block + stair wing
-  const p2 = deg(27), ye2 = W2 - 0.7 * Math.tan(p2);
+  const p2 = deg(27), ye2 = W2 - 0.7 * Math.tan(p2) + 0.07;   // roof clears the wall tops (no white wall-top ring through the roof)
   const R2s = [[F2.x0 - 0.7, F2.x1 + 0.7, F2.z0 - 0.7, F2.z1 + 0.7], [F2.x1 - 0.7, F2.wx1 + 0.7, F2.wz0 - 0.7, F2.z1 + 0.7]];
   const roof2 = roofField({ rects: R2s, ye: ye2, pitch: p2, inner: [F2C, F2W], holes: [] });
   r2.add(roof2);
@@ -708,8 +812,8 @@ function buildRoofs(r1, r2) {
 function buildSite(s) {
   const G = group('Site_Ground'), F = group('Site_Fence'), Gd = group('Site_Garden'), C = group('Site_Carport');
   s.add(G, F, Gd, C);
-  const LX0 = -7.7, LX1 = 6.6, LZ0s = -4.35, FZ = 5.4;   // lot traced from the blueprint (도면 대지 경계)
-  const CH0 = [LX0, 4.0], CH1 = [-5.8, FZ];               // chamfered front-west corner (도면 사선)
+  const LX0 = -7.7, LX1 = 7.3, LZ0s = -5.4, FZ = 6.4;   // front yard widened (사용자 요청)   // east passage widened (사용자 요청)   // back yard widened (사용자 요청)   // lot traced from the blueprint (도면 대지 경계)
+  const CH0 = [LX0, FZ - 1.4], CH1 = [-5.8, FZ];               // chamfered front-west corner (도면 사선)
 
   G.add(block(-17, 17, -0.7, -0.02, -8.5, FZ + 6.5, M.plinth, { cast: false }));
   G.add(block(LX0, LX1, -0.02, 0.0, LZ0s, FZ, M.grass, { cast: false }));
@@ -778,6 +882,7 @@ function buildSite(s) {
     for (let i = 0; i < n; i++) { const x = -Lw + (i * Lw) / n, x2 = -Lw + ((i + 1) * Lw) / n;
       lg.add(beam([x, 0.1, 0], [x2, LH - 0.04, 0], 0.035, 0.02, M.lattice)); lg.add(beam([x2, 0.1, 0.02], [x, LH - 0.04, 0.02], 0.035, 0.02, M.lattice)); }
     lg.add(cyl(-Lw + 0.03, 0, 0, 0.04, 0.05, M.darkMetal, 8));
+    { const hit = block(-Lw, 0, 0, LH, -0.06, 0.06, M.lattice); hit.visible = false; lg.add(hit); }   // invisible click target over the whole lattice (the gaps were unclickable)
     lg.userData.door = { kind: 'scale', isOpen: false, closed: 1, opened: 0.1 };
     lg.traverse((m) => { if (m.isMesh) { m.userData.pass = true; m.userData.doorPart = true; } }); F.add(lg); }
 
@@ -785,7 +890,7 @@ function buildSite(s) {
     F.add(block(lx - 0.05, lx + 0.05, 1.75, 2.0, LZ1 + 0.02, LZ1 + 0.05, M.woodDark));
     F.add(cyl(lx, 1.78, lz, 0.05, 0.2, M.white, 14), cyl(lx, 1.86, lz, 0.052, 0.035, M.woodDark, 14)); }
   // garden (도면: 흰둥이집 앞 안방, 화단 by the living, 빨래줄 west, trees)
-  Gd.add(tree(-6.9, -3.5, 0.95, 0), tree(-5.7, 4.2, 0.95, 1), tree(0.9, 4.55, 0.7, 2));   // 도면 나무 위치 (개집 옆 작은 나무는 영상에 없어 제외)
+  Gd.add(tree(-7.0, -4.75, 0.8, 0), tree(-6.75, 4.55, 0.95, 1), tree(0.9, FZ - 0.65, 0.7, 2));   // 도면 나무 위치 (개집 옆 작은 나무는 영상에 없어 제외)
   { const fx0 = LX - 0.6, fx1 = LX - 0.06, fz0 = 1.0, fz1 = 3.45, fh = 0.12, e = 0.05;      // 화단: brick edging, soil, dense red/white/yellow flowers (새 영상 2:36–2:45)
     Gd.add(block(fx0, fx1, 0, fh, fz0, fz0 + e, M.brick), block(fx0, fx1, 0, fh, fz1 - e, fz1, M.brick), block(fx0, fx0 + e, 0, fh, fz0, fz1, M.brick));
     Gd.add(block(fx0 + e, fx1, 0, fh - 0.02, fz0 + e, fz1 - e, M.soil, { cast: false }));
@@ -801,7 +906,7 @@ function buildSite(s) {
   for (const x of [LPX - 0.2, LPX + 0.2]) Gd.add(beam([x, 1.84, 1.3], [x, 1.84, 3.5], 0.012, 0.012, M.steel));
   [[1.7, M.white], [2.2, M.quilt[0]], [2.7, M.quilt[1]]].forEach(([z, m]) => Gd.add(block(LPX - 0.21, LPX - 0.19, 1.3, 1.82, z, z + 0.4, m)));
 
-  const dog = group('DogHouse'), dx = -3.3, dz = 0.56;                                      // doghouse: back to the 안방 wall, door facing south (새 영상 2:36–2:45)
+  const dog = group('DogHouse'), dx = -4.5, dz = 0.56;                                      // doghouse: back to the 안방 wall, door facing south (새 영상 2:36–2:45)
   dog.add(block(dx - 0.35, dx + 0.35, 0, 0.55, dz - 0.42, dz + 0.42, M.white));
   dog.add(block(dx - 0.12, dx + 0.12, 0.04, 0.27, dz + 0.42, dz + 0.425, M.black));                 // arched door (새 영상 2:39)
   { const ar = cyl(dx, 0, 0, 0.12, 0.005, M.black, 20); ar.rotation.x = Math.PI / 2; ar.position.set(dx, 0.27, dz + 0.4225); dog.add(ar); }
